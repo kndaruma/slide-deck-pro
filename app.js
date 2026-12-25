@@ -382,12 +382,16 @@
             stepDisplay(d, p.delta || 1);
             break;
           case 'SET_ZOOM':
+            if (p.deckId && p.deckId !== d.deckId) break;
+            if (typeof p.page === 'number' && p.page !== d.page) break;
             d.zoom = clamp(p.zoom || 1, 1, 4);
-            d.panX = p.panX || 0;
-            d.panY = p.panY || 0;
+            d.panX = d.zoom <= 1.005 ? 0 : (p.panX || 0);
+            d.panY = d.zoom <= 1.005 ? 0 : (p.panY || 0);
             onDisplayChanged(d);
             break;
           case 'SET_PAN':
+            if (p.deckId && p.deckId !== d.deckId) break;
+            if (typeof p.page === 'number' && p.page !== d.page) break;
             d.panX = p.panX || 0;
             d.panY = p.panY || 0;
             onDisplayChanged(d);

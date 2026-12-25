@@ -500,7 +500,7 @@
       if (key.startsWith(`${deckId}:`)) delete state.strokes[key];
     }
 
-    // Reset any displays pointing to the deleted deck (supports deleting down to 0 files!)
+    // Reset any displays pointing to the deleted deck (supports deleting down to 0 files)
     for (const d of state.displays) {
       if (d.deckId === deckId) {
         d.deckId = null;
@@ -522,6 +522,7 @@
   }
 
   function assignDeckToDisplay(display, deckId) {
+    clearTimeout(wheelTimer);
     const deck = getDeckById(deckId);
     display.deckId = deck ? deck.id : null;
     display.page = 1;
@@ -882,6 +883,7 @@
           showToast(`${cur.label} ถูกปักหมุดค้างอยู่`);
           return;
         }
+        clearTimeout(wheelTimer);
         cur.page = p;
         cur.zoom = 1;
         cur.panX = 0;
@@ -980,6 +982,7 @@
   }
 
   function stepDisplay(d, delta) {
+    clearTimeout(wheelTimer);
     const deck = getDeckById(d.deckId);
     if (!deck) return;
     if (d.locked) {
@@ -1032,8 +1035,15 @@
     d.panX = panX;
     d.panY = panY;
     dom.btnZoomReset.textContent = `${Math.round(z * 100)}%`;
+
+    const targetDeckId = d.deckId;
+    const targetPage = d.page;
     clearTimeout(wheelTimer);
-    wheelTimer = setTimeout(() => onDisplayChanged(d), 45);
+    wheelTimer = setTimeout(() => {
+      if (d.deckId === targetDeckId && d.page === targetPage) {
+        onDisplayChanged(d);
+      }
+    }, 45);
   }
 
   function openProjector(d) {
@@ -1223,6 +1233,7 @@
       card.append(c, label);
       card.addEventListener('click', () => {
         if (d.locked) { showToast(`${d.label} ถูกปักหมุดค้างอยู่`); return; }
+        clearTimeout(wheelTimer);
         d.page = p;
         d.zoom = 1;
         d.panX = 0;

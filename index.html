@@ -183,14 +183,38 @@
       display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; flex-shrink: 0;
     }
     .pill-btn {
-      flex: 1; min-width: 0; height: 28px; padding: 0 6px; border-radius: 999px;
+      flex: 1; min-width: 0; height: 28px; padding: 0 8px; border-radius: 999px;
       border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink-2);
-      font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+      font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       transition: all .14s;
     }
     .pill-btn:hover { background: var(--surface-2); }
     .pill-btn.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* Screen Switcher Strip inside Slides Tab */
+    .left-screen-strip {
+      display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+      padding: 4px; border-radius: 10px; background: var(--surface-2);
+      border: 1px solid var(--border); overflow-x: auto; scrollbar-width: none;
+    }
+    .left-screen-strip::-webkit-scrollbar { display: none; }
+    .left-scr-btn {
+      flex: 1; min-width: 34px; height: 24px; padding: 0 6px; border-radius: 7px;
+      border: none; background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
+      white-space: nowrap; transition: background .12s, color .12s;
+    }
+    .left-scr-btn:hover { color: var(--ink); background: var(--surface-3); }
+    .left-scr-btn.is-active { background: var(--accent); color: #ffffff; }
+
+    .search-clear-btn {
+      position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+      width: 20px; height: 20px; border: none; border-radius: 6px;
+      background: transparent; color: var(--muted); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 11px;
+    }
+    .search-clear-btn:hover { background: var(--surface-3); color: var(--ink); }
 
     .thumb-list, .deck-list {
       flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 9px;
@@ -248,11 +272,21 @@
     }
 
     .deck-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      display: flex; flex-direction: column; gap: 7px;
       padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--surface-2); cursor: pointer; transition: border-color .14s;
+      background: var(--surface-2); transition: border-color .14s, background .14s;
     }
     .deck-item:hover { border-color: var(--border-strong); background: var(--surface); }
+    .deck-item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .deck-assign-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .deck-assign-btn {
+      height: 22px; padding: 0 7px; border-radius: 6px;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink-2);
+      font-family: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer;
+      transition: all .12s;
+    }
+    .deck-assign-btn:hover { background: var(--surface-3); color: var(--ink); }
+    .deck-assign-btn.is-on { background: var(--accent); color: #fff; border-color: var(--accent); }
     .deck-meta { min-width: 0; flex: 1; }
     .deck-name {
       font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -834,14 +868,16 @@
 
           <div class="search-wrap">
             <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="searchSlideInput" class="search-input" type="text" placeholder="ค้นหาเลขหน้า / ข้อความ..." />
+            <input id="searchSlideInput" class="search-input" type="text" placeholder="ค้นหาเลขหน้า / ข้อความ..." style="padding-right:28px;" />
+            <button id="btnClearSearch" class="search-clear-btn hidden" type="button" title="ล้างคำค้นหา">✕</button>
           </div>
 
           <div class="filter-pills">
-            <button class="pill-btn is-active" data-filter="all" type="button">ทั้งหมด (<span id="allPagesCount">0</span>)</button>
+            <button class="pill-btn is-active" data-filter="slides" type="button">สไลด์ (<span id="allPagesCount">0</span>)</button>
             <button class="pill-btn" data-filter="library" type="button">คลังไฟล์ (<span id="libCount">0</span>)</button>
-            <button class="pill-btn" data-filter="active" type="button">สไลด์</button>
           </div>
+
+          <div id="leftScreenStrip" class="left-screen-strip" aria-label="เลือกจอที่แสดงสไลด์"></div>
 
           <div id="thumbListBox" class="thumb-list">
             <div class="empty-hint">นำเข้าไฟล์ PDF, PPTX, วิดีโอ หรือรูปภาพ เพื่อเริ่มใช้งาน</div>
@@ -926,7 +962,6 @@
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                 <span>คัดลอกลิงก์ Remote</span>
               </button>
-              <button id="btnTestRemote" class="btn btn-dark btn-sm" type="button">ทดสอบหน้าจอ Remote</button>
               <button id="btnToggleBaseUrl" class="btn btn-sm" type="button">ตั้งค่า URL เอง</button>
             </div>
             <div id="baseUrlBox" class="base-url-box hidden">
@@ -1029,6 +1064,13 @@
           <button class="btn btn-sm preset-btn" data-preset="4" type="button">4 จอ (A–D)</button>
         </div>
         <div id="screenMgrList" class="screen-mgr-list"></div>
+        <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:2px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="min-width:0;">
+            <div style="font-size:12.5px;font-weight:700;">ทดสอบหน้าจอ Mobile Remote</div>
+            <div style="font-size:11px;color:var(--muted);">จำลองหน้าจอรีโมตบนเครื่องนี้ทันทีโดยไม่ต้องสแกน QR</div>
+          </div>
+          <button id="btnTestRemote" class="btn btn-dark btn-sm" type="button">เปิดทดสอบ</button>
+        </div>
       </div>
       <div class="modal-foot">
         <button id="btnAddScreen" class="btn btn-dark btn-sm" type="button">+ เพิ่มหน้าจอ</button>
@@ -1078,7 +1120,7 @@
         activeTarget: 'A',
         syncAB: false,
         tool: 'none', // 'none' | 'laser' | 'pen'
-        leftFilter: 'all',
+        leftFilter: 'slides',
         searchQuery: '',
         noteFontSize: 15,
         timerSec: 0,
@@ -1412,144 +1454,316 @@
           updateMediaLayer(mediaEl, null, 1, s, true);
           return;
         }
-
         drawStrokesOverlay(overlay, s.strokes);
         updateMediaLayer(mediaEl, deck, s.page, s, true);
 
-        const cachedCanvas = s.projSrcCanvas || s.lastSrcCanvas;
-        if (fastSyncOnly && cachedCanvas) {
-          drawCanvasWithTransform(canvas, cachedCanvas, s.zoom, s.panX, s.panY);
+        if (fastSyncOnly && s.projSrcCanvas) {
+          drawCanvasWithTransform(canvas, s.projSrcCanvas, s.zoom, s.panX, s.panY);
           return;
         }
 
         const gen = ++s.projGen;
         const rect = canvas.getBoundingClientRect();
-        const dpr = Math.min(s.projWin.devicePixelRatio || 1, 2);
-        const targetW = Math.max(1920, Math.round(rect.width * dpr * Math.min(s.zoom, 2.5)));
+        const dpr = Math.min(s.projWin.devicePixelRatio || window.devicePixelRatio || 1, 2);
+        const targetW = Math.max(1280, Math.round(rect.width * dpr * Math.min(s.zoom, 2.5)));
         const srcCanvas = await getRenderedPageCanvas(deck, s.page, targetW);
-        if (gen !== s.projGen || !s.projWin || s.projWin.closed) return;
+        if (gen !== s.projGen) return;
         s.projSrcCanvas = srcCanvas;
         drawCanvasWithTransform(canvas, srcCanvas, s.zoom, s.panX, s.panY);
       }
 
-      // ===== Zoom & Pan Helpers =====
-      const crispTimers = new Map();
-      function scheduleCrispRerender(sid) {
-        if (crispTimers.has(sid)) clearTimeout(crispTimers.get(sid));
-        crispTimers.set(sid, setTimeout(() => {
-          crispTimers.delete(sid);
-          drainStudioRender(sid, false);
-          drainProjectorRender(sid, false);
-        }, 160));
-      }
-
+      // ===== Zoom, Pan & Laser Sync Helpers =====
       function clampPan(s) {
-        if (s.zoom <= 1) { s.panX = 0; s.panY = 0; return; }
-        const maxNorm = (s.zoom - 1) / (2 * s.zoom) + 0.35;
-        s.panX = clamp(s.panX, -maxNorm, maxNorm);
-        s.panY = clamp(s.panY, -maxNorm, maxNorm);
+        if (!s || s.zoom <= 1) {
+          if (s) { s.panX = 0; s.panY = 0; }
+          return;
+        }
+        const maxPan = Math.max(0, (s.zoom - 1) / 2);
+        s.panX = clamp(s.panX, -maxPan, maxPan);
+        s.panY = clamp(s.panY, -maxPan, maxPan);
       }
 
-      function setScreenZoom(sid, nextZoom, pivotNormX = 0.5, pivotNormY = 0.5) {
+      const zoomRerenderTimers = new Map();
+      function setScreenZoom(sid, newZoom, anchorNx = 0.5, anchorNy = 0.5) {
         const s = state.screens[sid];
         if (!s) return;
-        const prevZoom = s.zoom;
-        const z = clamp(Math.round(nextZoom * 100) / 100, 1, 4);
-        if (z === 1) {
-          s.zoom = 1; s.panX = 0; s.panY = 0;
+        const oldZoom = s.zoom || 1;
+        const z = clamp(Math.round(newZoom * 100) / 100, 1, 4);
+        if (z <= 1) {
+          s.zoom = 1;
+          s.panX = 0;
+          s.panY = 0;
         } else {
-          const dx = (pivotNormX - 0.5);
-          const dy = (pivotNormY - 0.5);
-          const ratio = z / prevZoom;
-          s.panX = (s.panX - dx) * ratio + dx;
-          s.panY = (s.panY - dy) * ratio + dy;
+          const ratio = z / oldZoom;
+          const ox = anchorNx - 0.5;
+          const oy = anchorNy - 0.5;
+          s.panX = ox - (ox - s.panX) * ratio;
+          s.panY = oy - (oy - s.panY) * ratio;
           s.zoom = z;
           clampPan(s);
         }
         updateScreenControlsUI();
         drainStudioRender(sid, true);
         drainProjectorRender(sid, true);
-        scheduleCrispRerender(sid);
+
+        if (zoomRerenderTimers.has(sid)) clearTimeout(zoomRerenderTimers.get(sid));
+        zoomRerenderTimers.set(sid, setTimeout(() => {
+          drainStudioRender(sid, false);
+          drainProjectorRender(sid, false);
+        }, 160));
+
         broadcastStateToRemotes();
         if (state.remoteTestLocal) renderLocalRemotePreview();
       }
 
-      function bindViewportPointerEvents(sid, vp) {
-        let isDragging = false;
-        let isDrawing = false;
-        let startX = 0, startY = 0, origPanX = 0, origPanY = 0;
+      function syncProjectorLaser(sid, active, nx, ny) {
+        const s = state.screens[sid];
+        if (!s || !s.detached || !s.projWin || s.projWin.closed) return;
+        const dot = s.projWin.document.getElementById('projLaser');
+        if (!dot) return;
+        dot.style.display = active ? 'block' : 'none';
+        if (active) {
+          dot.style.left = (nx * 100) + '%';
+          dot.style.top = (ny * 100) + '%';
+        }
+      }
+
+      // ===== Dynamic Studio Panes & Master Controls =====
+      function buildStudioPanes() {
+        const ids = getScreenIds();
+
+        // 1. Header Detach Buttons
+        const detachGroup = $('headerDetachGroup');
+        if (detachGroup) {
+          detachGroup.innerHTML = ids.map((sid) => `
+            <button id="btnDetach${sid}" class="btn btn-sm" type="button" title="แยกหน้าต่าง Projector จอ ${sid}">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+              <span>จอ ${sid}</span>
+            </button>
+          `).join('');
+          ids.forEach((sid) => {
+            $(`btnDetach${sid}`)?.addEventListener('click', () => openProjectorWindow(sid));
+          });
+        }
+
+        // 2. Preview Grid
+        const grid = $('previewGrid');
+        if (grid) {
+          grid.className = 'preview-grid ' + (
+            ids.length === 1 ? 'cols-1' :
+            ids.length === 2 ? 'cols-2' :
+            ids.length === 3 ? 'cols-3' : 'cols-many'
+          );
+          grid.innerHTML = ids.map((sid) => `
+            <article id="screenCard${sid}" class="screen-card">
+              <div class="screen-head">
+                <span class="screen-tag${screenTagClass(sid)}">จอ ${sid}</span>
+                <div id="deckDd${sid}" class="deck-dd">
+                  <button id="deckDdBtn${sid}" class="deck-dd-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+                    <span class="deck-dd-btn-left"><span class="deck-dd-label is-placeholder">เลือกไฟล์สไลด์...</span></span>
+                    <svg class="deck-dd-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <div id="deckDdMenu${sid}" class="deck-dd-menu hidden" role="listbox"></div>
+                </div>
+                <span id="badgeFrozen${sid}" class="badge-frozen hidden">ล็อค</span>
+              </div>
+
+              <div id="vp${sid}" class="screen-viewport">
+                <canvas id="canvas${sid}"></canvas>
+                <div id="mediaLayer${sid}" class="media-layer hidden"></div>
+                <canvas id="overlay${sid}"></canvas>
+                <div id="laser${sid}" class="laser-dot"></div>
+                <div id="empty${sid}" class="screen-empty">
+                  <span>จอ ${sid} ยังไม่มีสไลด์</span>
+                </div>
+                <div id="videoCtrl${sid}" class="video-controls hidden">
+                  <button id="vidPlay${sid}" class="video-ctrl-btn" type="button" title="เล่น/หยุด">${ICONS.play}</button>
+                  <input id="vidScrub${sid}" class="video-scrubber" type="range" min="0" max="100" value="0" step="0.1" />
+                  <span id="vidTime${sid}" class="tabular">00:00 / 00:00</span>
+                  <button id="vidMute${sid}" class="video-ctrl-btn" type="button" title="ปิดเสียง">🔇</button>
+                  <button id="vidLoop${sid}" class="video-ctrl-btn is-on" type="button" title="เล่นวนซ้ำ">↻</button>
+                </div>
+              </div>
+
+              <div class="screen-foot">
+                <button id="btnLock${sid}" class="btn btn-icon-sm" type="button" title="ล็อค / ปลดล็อคจอ ${sid}">${ICONS.unlock}</button>
+                <div class="zoom-group">
+                  <button id="zoomOut${sid}" class="btn btn-icon-xs" type="button" title="ย่อ">−</button>
+                  <input id="zoomSlider${sid}" class="zoom-slider" type="range" min="100" max="400" step="5" value="100" />
+                  <span id="zoomLabel${sid}" class="zoom-label tabular" title="คลิกเพื่อรีเซ็ตซูม 100%">100%</span>
+                  <button id="zoomIn${sid}" class="btn btn-icon-xs" type="button" title="ขยาย">+</button>
+                </div>
+              </div>
+            </article>
+          `).join('');
+        }
+
+        // 3. Master Navigation Bar (Left | Center | Right for 2 screens, Multi-wrap otherwise)
+        const master = $('masterBar');
+        if (master) {
+          if (ids.length === 2 && ids[0] === 'A' && ids[1] === 'B') {
+            master.className = 'master-bar';
+            master.innerHTML = `
+              <div class="nav-zone nav-zone-left">
+                <span class="screen-tag">จอ A</span>
+                <button id="prevA" class="btn nav-btn" type="button" title="จอ A ก่อนหน้า">‹</button>
+                <span id="pageCountA" class="page-counter tabular">0/0</span>
+                <button id="nextA" class="btn nav-btn" type="button" title="จอ A ถัดไป">›</button>
+              </div>
+              <div class="nav-zone nav-zone-center">
+                <button id="prevBoth" class="btn nav-btn" type="button" title="ทั้งสองจอก่อนหน้า">«</button>
+                <button id="btnSyncAB" class="btn btn-sm" type="button" title="ซิงค์เลื่อนพร้อมกันทุกจอ">A+B</button>
+                <button id="nextBoth" class="btn nav-btn" type="button" title="ทั้งสองจอถัดไป">»</button>
+              </div>
+              <div class="nav-zone nav-zone-right">
+                <button id="prevB" class="btn nav-btn" type="button" title="จอ B ก่อนหน้า">‹</button>
+                <span id="pageCountB" class="page-counter tabular">0/0</span>
+                <button id="nextB" class="btn nav-btn" type="button" title="จอ B ถัดไป">›</button>
+                <span class="screen-tag b">จอ B</span>
+              </div>
+            `;
+          } else {
+            master.className = 'master-bar is-multi';
+            const syncHtml = ids.length > 1 ? `
+              <div class="nav-zone nav-zone-center">
+                <button id="prevBoth" class="btn nav-btn" type="button" title="ทุกจอก่อนหน้า">«</button>
+                <button id="btnSyncAB" class="btn btn-sm" type="button" title="ซิงค์ทุกจอ">ซิงค์ทุกจอ</button>
+                <button id="nextBoth" class="btn nav-btn" type="button" title="ทุกจอถัดไป">»</button>
+              </div>
+            ` : '';
+            master.innerHTML = ids.map((sid) => `
+              <div class="nav-zone">
+                <span class="screen-tag${screenTagClass(sid)}">จอ ${sid}</span>
+                <button id="prev${sid}" class="btn nav-btn" type="button" title="จอ ${sid} ก่อนหน้า">‹</button>
+                <span id="pageCount${sid}" class="page-counter tabular">0/0</span>
+                <button id="next${sid}" class="btn nav-btn" type="button" title="จอ ${sid} ถัดไป">›</button>
+              </div>
+            `).join('') + syncHtml;
+          }
+
+          ids.forEach((sid) => {
+            $(`prev${sid}`)?.addEventListener('click', () => { state.activeTarget = sid; navigate(sid, -1); });
+            $(`next${sid}`)?.addEventListener('click', () => { state.activeTarget = sid; navigate(sid, 1); });
+          });
+          $('prevBoth')?.addEventListener('click', () => navigate('BOTH', -1));
+          $('nextBoth')?.addEventListener('click', () => navigate('BOTH', 1));
+          $('btnSyncAB')?.addEventListener('click', () => {
+            state.syncAB = !state.syncAB;
+            updateScreenControlsUI();
+            broadcastStateToRemotes();
+            if (state.remoteTestLocal) renderLocalRemotePreview();
+          });
+        }
+
+        ids.forEach((sid) => bindScreenInteractions(sid));
+        renderDeckControls();
+        syncAllScreens();
+      }
+
+      function bindScreenInteractions(sid) {
+        const s = state.screens[sid];
+        const card = $(`screenCard${sid}`);
+        const vp = $(`vp${sid}`);
+        const laser = $(`laser${sid}`);
+        if (!card || !vp) return;
+
+        card.addEventListener('mousedown', () => {
+          if (state.activeTarget !== sid) {
+            state.activeTarget = sid;
+            updateTargetUI();
+            loadNoteForActive();
+            renderThumbnails();
+          }
+        });
+
+        $(`deckDdBtn${sid}`)?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleDeckDropdown(sid);
+        });
+
+        $(`btnLock${sid}`)?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          s.pinned = !s.pinned;
+          syncAllScreens();
+        });
+
+        $(`zoomOut${sid}`)?.addEventListener('click', () => setScreenZoom(sid, s.zoom - 0.25));
+        $(`zoomIn${sid}`)?.addEventListener('click', () => setScreenZoom(sid, s.zoom + 0.25));
+        $(`zoomLabel${sid}`)?.addEventListener('click', () => setScreenZoom(sid, 1));
+        $(`zoomSlider${sid}`)?.addEventListener('input', (e) => {
+          setScreenZoom(sid, Number(e.target.value) / 100);
+        });
 
         vp.addEventListener('wheel', (e) => {
-          const s = state.screens[sid];
-          if (!s || !s.deckId) return;
+          if (!s.deckId) return;
           e.preventDefault();
           const rect = vp.getBoundingClientRect();
           const nx = (e.clientX - rect.left) / rect.width;
           const ny = (e.clientY - rect.top) / rect.height;
-          const step = e.deltaY < 0 ? 0.2 : -0.2;
-          setScreenZoom(sid, s.zoom + step, nx, ny);
+          setScreenZoom(sid, s.zoom + (e.deltaY < 0 ? 0.2 : -0.2), nx, ny);
         }, { passive: false });
 
         vp.addEventListener('dblclick', (e) => {
-          const s = state.screens[sid];
-          if (!s || !s.deckId || state.tool !== 'none') return;
+          if (!s.deckId || state.tool !== 'none') return;
           const rect = vp.getBoundingClientRect();
           const nx = (e.clientX - rect.left) / rect.width;
           const ny = (e.clientY - rect.top) / rect.height;
           setScreenZoom(sid, s.zoom > 1.05 ? 1 : 2, nx, ny);
         });
 
+        let mode = ''; // 'pan' | 'pen' | 'laser'
+        let startX = 0, startY = 0, origPanX = 0, origPanY = 0;
+        let activeStroke = null;
+
         vp.addEventListener('pointerdown', (e) => {
           if (e.target.closest('.video-controls')) return;
-          const s = state.screens[sid];
-          if (!s || !s.deckId) return;
-          state.activeTarget = sid;
-          updateTargetUI();
-
           const rect = vp.getBoundingClientRect();
           const nx = clamp((e.clientX - rect.left) / rect.width, 0, 1);
           const ny = clamp((e.clientY - rect.top) / rect.height, 0, 1);
 
-          if (state.tool === 'pen') {
-            isDrawing = true;
-            vp.setPointerCapture(e.pointerId);
-            s.strokes.push([{ x: nx, y: ny }]);
+          if (state.tool === 'laser') {
+            mode = 'laser';
+            if (laser) {
+              laser.style.display = 'block';
+              laser.style.left = (nx * 100) + '%';
+              laser.style.top = (ny * 100) + '%';
+            }
+            syncProjectorLaser(sid, true, nx, ny);
+          } else if (state.tool === 'pen') {
+            mode = 'pen';
+            activeStroke = [{ x: nx, y: ny }];
+            s.strokes.push(activeStroke);
             drawStrokesOverlay($(`overlay${sid}`), s.strokes);
             drainProjectorRender(sid, true);
-          } else if (state.tool === 'none' && s.zoom > 1) {
-            isDragging = true;
+          } else if (s.zoom > 1) {
+            mode = 'pan';
             startX = e.clientX;
             startY = e.clientY;
             origPanX = s.panX;
             origPanY = s.panY;
-            vp.setPointerCapture(e.pointerId);
+          } else {
+            return;
           }
+          try { vp.setPointerCapture(e.pointerId); } catch (_) {}
         });
 
         vp.addEventListener('pointermove', (e) => {
-          const s = state.screens[sid];
-          if (!s) return;
+          if (!mode) return;
           const rect = vp.getBoundingClientRect();
           const nx = clamp((e.clientX - rect.left) / rect.width, 0, 1);
           const ny = clamp((e.clientY - rect.top) / rect.height, 0, 1);
 
-          // Laser pointer
-          const laser = $(`laser${sid}`);
-          if (state.tool === 'laser') {
-            laser.style.display = 'block';
-            laser.style.left = (nx * 100) + '%';
-            laser.style.top = (ny * 100) + '%';
+          if (mode === 'laser') {
+            if (laser) {
+              laser.style.left = (nx * 100) + '%';
+              laser.style.top = (ny * 100) + '%';
+            }
             syncProjectorLaser(sid, true, nx, ny);
-          } else {
-            laser.style.display = 'none';
-          }
-
-          if (isDrawing) {
-            const cur = s.strokes[s.strokes.length - 1];
-            if (cur) cur.push({ x: nx, y: ny });
+          } else if (mode === 'pen' && activeStroke) {
+            activeStroke.push({ x: nx, y: ny });
             drawStrokesOverlay($(`overlay${sid}`), s.strokes);
             drainProjectorRender(sid, true);
-          } else if (isDragging) {
+          } else if (mode === 'pan') {
             s.panX = origPanX + (e.clientX - startX) / rect.width;
             s.panY = origPanY + (e.clientY - startY) / rect.height;
             clampPan(s);
@@ -1559,280 +1773,104 @@
         });
 
         const endPointer = (e) => {
-          if (isDragging || isDrawing) {
-            isDragging = false;
-            isDrawing = false;
-            try { vp.releasePointerCapture(e.pointerId); } catch (_) {}
+          if (!mode) return;
+          if (mode === 'laser') {
+            if (laser) laser.style.display = 'none';
+            syncProjectorLaser(sid, false, 0, 0);
           }
+          mode = '';
+          activeStroke = null;
+          try { vp.releasePointerCapture(e.pointerId); } catch (_) {}
         };
         vp.addEventListener('pointerup', endPointer);
         vp.addEventListener('pointercancel', endPointer);
-        vp.addEventListener('pointerleave', () => {
-          $(`laser${sid}`).style.display = 'none';
-          syncProjectorLaser(sid, false, 0, 0);
-        });
       }
 
-      function syncProjectorLaser(sid, visible, nx, ny) {
-        const s = state.screens[sid];
-        if (!s || !s.detached || !s.projWin || s.projWin.closed) return;
-        const dot = s.projWin.document.getElementById('projLaser');
-        if (!dot) return;
-        dot.style.display = visible ? 'block' : 'none';
-        if (visible) {
-          dot.style.left = (nx * 100) + '%';
-          dot.style.top = (ny * 100) + '%';
-        }
+      // ===== Display Settings Modal (Add / Remove Screens A–F) =====
+      function openSettingsModal() {
+        renderSettingsScreenList();
+        $('settingsModal')?.classList.remove('hidden');
       }
 
-      // ===== Build Dynamic Studio Panes, Header & Master Bar =====
-      const vpResizeObserver = new ResizeObserver((entries) => {
-        for (const entry of entries) {
-          const sid = entry.target.dataset.sid;
-          if (sid && state.screens[sid]) drainStudioRender(sid);
-        }
-      });
-
-      function renderHeaderDetachButtons() {
-        const box = $('headerDetachGroup');
-        if (!box) return;
-        box.innerHTML = getScreenIds().map((sid) => `
-          <button id="btnDetach${sid}" class="btn btn-sm" type="button" title="แยกหน้าต่างจอ ${sid}">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
-            <span>${sid}</span>
-          </button>
-        `).join('');
-        getScreenIds().forEach((sid) => {
-          $(`btnDetach${sid}`)?.addEventListener('click', () => openProjectorWindow(sid));
-        });
+      function closeSettingsModal() {
+        $('settingsModal')?.classList.add('hidden');
       }
 
-      function renderMasterBar() {
-        const bar = $('masterBar');
-        if (!bar) return;
+      function renderSettingsScreenList() {
+        const list = $('screenMgrList');
+        if (!list) return;
         const ids = getScreenIds();
-        const isTwo = ids.length === 2;
-        bar.className = 'master-bar' + (isTwo ? '' : ' is-multi');
-
-        const makeScreenNav = (sid, posClass, tagRight = false) => `
-          <div class="nav-zone ${posClass}">
-            ${!tagRight ? `<span class="screen-tag${screenTagClass(sid)}">จอ ${sid}</span>` : ''}
-            <button id="btnPrev${sid}" class="btn nav-btn" type="button" title="จอ ${sid} ก่อนหน้า">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-            </button>
-            <span id="pageCount${sid}" class="page-counter tabular">0/0</span>
-            <button id="btnNext${sid}" class="btn nav-btn" type="button" title="จอ ${sid} ถัดไป">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-            ${tagRight ? `<span class="screen-tag${screenTagClass(sid)}">จอ ${sid}</span>` : ''}
-          </div>
-        `;
-
-        const syncLabel = isTwo ? `${ids[0]}+${ids[1]}` : 'ทุกจอ';
-        const syncZone = ids.length > 1 ? `
-          <div class="nav-zone nav-zone-center">
-            <button id="btnPrevBoth" class="btn nav-btn" type="button" title="ย้อนกลับทุกจอ">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
-            </button>
-            <button id="btnSyncAB" class="btn btn-sm" type="button" title="ซิงค์เปลี่ยนหน้าทุกจอพร้อมกัน">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-              <span>${syncLabel}</span>
-            </button>
-            <button id="btnNextBoth" class="btn nav-btn" type="button" title="ถัดไปทุกจอ">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg>
-            </button>
-          </div>
-        ` : '';
-
-        if (isTwo) {
-          bar.innerHTML =
-            makeScreenNav(ids[0], 'nav-zone-left', false) +
-            syncZone +
-            makeScreenNav(ids[1], 'nav-zone-right', true);
-        } else {
-          bar.innerHTML = ids.map((sid) => makeScreenNav(sid, '', false)).join('') + syncZone;
-        }
+        list.innerHTML = '';
 
         ids.forEach((sid) => {
-          $(`btnPrev${sid}`)?.addEventListener('click', () => navigate(sid, -1));
-          $(`btnNext${sid}`)?.addEventListener('click', () => navigate(sid, 1));
-        });
-        $('btnPrevBoth')?.addEventListener('click', () => navigate('BOTH', -1));
-        $('btnNextBoth')?.addEventListener('click', () => navigate('BOTH', 1));
-        $('btnSyncAB')?.addEventListener('click', () => {
-          state.syncAB = !state.syncAB;
-          updateScreenControlsUI();
-          broadcastStateToRemotes();
-        });
-      }
-
-      function renderRemoteTargetButtons(ids = getScreenIds(), activeId = state.activeTarget, syncOn = state.syncAB) {
-        const box = $('rmSyncControls');
-        if (!box) return;
-        if (ids.length <= 1) {
-          box.innerHTML = `<span class="room-pill">ควบคุม ${ids.length} หน้าจอ</span>`;
-          return;
-        }
-        const syncLabel = ids.length === 2 ? `ซิงค์ ${ids[0]}+${ids[1]}` : 'ซิงค์ทุกจอ';
-        box.innerHTML = `
-          <button id="rmSyncAB" class="btn btn-sm${syncOn ? ' is-active' : ''}" type="button" title="ซิงค์เปลี่ยนหน้าทุกจอพร้อมกัน">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-            <span>${syncLabel}</span>
-          </button>
-        `;
-        $('rmSyncAB')?.addEventListener('click', () => sendFromRemote({ type: 'toggleSync' }));
-      }
-
-      function buildStudioPanes() {
-        const grid = $('previewGrid');
-        const ids = getScreenIds();
-        vpResizeObserver.disconnect();
-        grid.className = 'preview-grid ' + (
-          ids.length === 1 ? 'cols-1' :
-          ids.length === 2 ? 'cols-2' :
-          ids.length === 3 ? 'cols-3' : 'cols-many'
-        );
-
-        grid.innerHTML = ids.map((sid) => `
-          <article id="screenCard${sid}" class="screen-card${state.activeTarget === sid ? ' is-target' : ''}" data-sid="${sid}">
-            <div class="screen-head">
+          const s = state.screens[sid];
+          const deck = state.decks.get(s.deckId);
+          const desc = deck ? `${deck.name} (หน้า ${s.page}/${deck.numPages})` : 'ยังไม่ได้เลือกไฟล์สไลด์';
+          const item = document.createElement('div');
+          item.className = 'screen-mgr-item';
+          item.innerHTML = `
+            <div class="screen-mgr-left">
               <span class="screen-tag${screenTagClass(sid)}">จอ ${sid}</span>
-              <div id="deckDd${sid}" class="deck-dd" data-sid="${sid}">
-                <button id="deckDdBtn${sid}" class="deck-dd-btn" type="button" aria-haspopup="listbox" aria-expanded="false" title="เลือกไฟล์สไลด์สำหรับจอ ${sid}">
-                  <span class="deck-dd-btn-left">
-                    <span class="deck-dd-label is-placeholder">เลือกไฟล์สไลด์...</span>
-                  </span>
-                  <svg class="deck-dd-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                </button>
-                <div id="deckDdMenu${sid}" class="deck-dd-menu hidden" role="listbox"></div>
-              </div>
-              <span id="badgeFrozen${sid}" class="badge-frozen hidden">ล็อค</span>
-            </div>
-            <div id="vp${sid}" class="screen-viewport" data-sid="${sid}">
-              <canvas id="canvas${sid}"></canvas>
-              <div id="mediaLayer${sid}" class="media-layer hidden"></div>
-              <canvas id="overlay${sid}"></canvas>
-              <div id="laser${sid}" class="laser-dot"></div>
-              <div id="videoCtrl${sid}" class="video-controls hidden">
-                <button id="vidPlay${sid}" class="video-ctrl-btn" type="button" title="เล่น / หยุดวิดีโอ">${ICONS.play}</button>
-                <input id="vidScrub${sid}" class="video-scrubber" type="range" min="0" max="100" step="0.5" value="0" />
-                <span id="vidTime${sid}" class="tabular">00:00 / 00:00</span>
-                <button id="vidMute${sid}" class="video-ctrl-btn" type="button" title="ปิด/เปิดเสียง">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-                </button>
-                <button id="vidLoop${sid}" class="video-ctrl-btn is-on" type="button" title="เล่นวนซ้ำ">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
-                </button>
-              </div>
-              <div id="empty${sid}" class="screen-empty">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect width="18" height="14" x="3" y="4" rx="2"/><path d="M8 20h8M12 18v2"/></svg>
-                <span>ยังไม่มีสไลด์ในจอ ${sid}</span>
+              <div class="screen-mgr-meta">
+                <div class="screen-mgr-name">หน้าจอแสดงผล ${sid}</div>
+                <div class="screen-mgr-desc">${escapeHtml(desc)}</div>
               </div>
             </div>
-            <div class="screen-foot">
-              <button id="btnLock${sid}" class="btn btn-icon-sm" type="button" title="ล็อค / ปลดล็อคจอ ${sid}">${ICONS.unlock}</button>
-              <div class="zoom-group">
-                <button id="btnZoomOut${sid}" class="btn btn-icon-xs" type="button" title="ย่อ">−</button>
-                <input id="zoomSlider${sid}" class="zoom-slider" type="range" min="100" max="400" step="10" value="100" title="เลื่อนเพื่อซูม" />
-                <span id="zoomLabel${sid}" class="zoom-label tabular" title="คลิกเพื่อรีเซ็ตซูม">100%</span>
-                <button id="btnZoomIn${sid}" class="btn btn-icon-xs" type="button" title="ขยาย">+</button>
-                <button id="btnZoomReset${sid}" class="btn btn-icon-xs" type="button" title="รีเซ็ตซูม 100%">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                </button>
-              </div>
+            <div class="screen-mgr-actions">
+              <button class="btn btn-sm btn-mgr-proj" type="button">แยกจอ</button>
+              <button class="btn btn-icon-sm btn-mgr-del" type="button" title="ลบจอ ${sid}" ${ids.length <= 1 ? 'disabled style="opacity:.4;cursor:not-allowed;"' : ''}>✕</button>
             </div>
-          </article>
-        `).join('');
-
-        ids.forEach((sid) => {
-          const card = $(`screenCard${sid}`);
-          const vp = $(`vp${sid}`);
-          vpResizeObserver.observe(vp);
-
-          card.addEventListener('click', () => {
-            if (state.activeTarget !== sid) {
-              state.activeTarget = sid;
-              updateTargetUI();
-              renderThumbnails(true);
-              loadNoteForActive();
-            }
-          });
-
-          $(`deckDdBtn${sid}`).addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleDeckDropdown(sid);
-          });
-
-          $(`btnLock${sid}`).addEventListener('click', (e) => {
-            e.stopPropagation();
-            const s = state.screens[sid];
-            s.pinned = !s.pinned;
-            updateScreenControlsUI();
-            broadcastStateToRemotes();
-          });
-
-          $(`btnZoomOut${sid}`).addEventListener('click', (e) => {
-            e.stopPropagation();
-            setScreenZoom(sid, state.screens[sid].zoom - 0.25);
-          });
-          $(`btnZoomIn${sid}`).addEventListener('click', (e) => {
-            e.stopPropagation();
-            setScreenZoom(sid, state.screens[sid].zoom + 0.25);
-          });
-          $(`zoomSlider${sid}`).addEventListener('input', (e) => {
-            e.stopPropagation();
-            setScreenZoom(sid, Number(e.target.value) / 100);
-          });
-          $(`zoomLabel${sid}`).addEventListener('click', (e) => {
-            e.stopPropagation();
-            setScreenZoom(sid, 1);
-          });
-          $(`btnZoomReset${sid}`).addEventListener('click', (e) => {
-            e.stopPropagation();
-            setScreenZoom(sid, 1);
-          });
-
-          bindViewportPointerEvents(sid, vp);
+          `;
+          item.querySelector('.btn-mgr-proj').addEventListener('click', () => openProjectorWindow(sid));
+          item.querySelector('.btn-mgr-del').addEventListener('click', () => removeDisplayScreen(sid));
+          list.appendChild(item);
         });
 
-        renderHeaderDetachButtons();
-        renderMasterBar();
-        renderRemoteTargetButtons();
+        const addBtn = $('btnAddScreen');
+        if (addBtn) {
+          const full = ids.length >= SCREEN_LETTERS.length;
+          addBtn.disabled = full;
+          addBtn.style.opacity = full ? '0.45' : '1';
+        }
       }
 
-      // ===== Display Manager (Add / Remove Screens) =====
       function addDisplayScreen() {
-        const nextId = SCREEN_LETTERS.find((l) => !state.screenIds.includes(l));
+        const ids = getScreenIds();
+        const nextId = SCREEN_LETTERS.find((l) => !ids.includes(l));
         if (!nextId) {
-          toast('เพิ่มหน้าจอได้สูงสุด 6 จอ (A–F)');
+          toast('รองรับหน้าจอสูงสุด 6 จอ (A–F)');
           return;
         }
-        state.screenIds.push(nextId);
         state.screens[nextId] = createScreenState(nextId);
-        rebuildScreensUI();
-        renderSettingsModal();
-        toast(`เพิ่มหน้าจอ จอ ${nextId} แล้ว`);
+        state.screenIds.push(nextId);
+        buildStudioPanes();
+        renderThumbnails();
+        renderSettingsScreenList();
+        toast(`เพิ่มหน้าจอ ${nextId} แล้ว`);
       }
 
       function removeDisplayScreen(sid) {
-        if (state.screenIds.length <= 1) {
-          toast('ต้องมีหน้าจอแสดงผลอย่างน้อย 1 จอ');
+        const ids = getScreenIds();
+        if (ids.length <= 1) {
+          toast('ต้องมีหน้าจออย่างน้อย 1 จอ');
           return;
         }
         const s = state.screens[sid];
         if (s?.projWin && !s.projWin.closed) s.projWin.close();
         delete state.screens[sid];
-        state.screenIds = state.screenIds.filter((id) => id !== sid);
-        if (state.activeTarget === sid) state.activeTarget = state.screenIds[0];
-        if (state.screenIds.length === 1) state.syncAB = false;
-        rebuildScreensUI();
-        renderSettingsModal();
-        toast(`ลบหน้าจอ จอ ${sid} แล้ว`);
+        state.screenIds = ids.filter((id) => id !== sid);
+        if (!state.screenIds.includes(state.activeTarget)) {
+          state.activeTarget = state.screenIds[0];
+        }
+        buildStudioPanes();
+        renderThumbnails();
+        renderSettingsScreenList();
+        toast(`ลบหน้าจอ ${sid} แล้ว`);
       }
 
       function applyScreenPreset(count) {
         const targetIds = SCREEN_LETTERS.slice(0, clamp(count, 1, SCREEN_LETTERS.length));
-        state.screenIds.forEach((sid) => {
+        getScreenIds().forEach((sid) => {
           if (!targetIds.includes(sid)) {
             const s = state.screens[sid];
             if (s?.projWin && !s.projWin.closed) s.projWin.close();
@@ -1843,91 +1881,167 @@
           if (!state.screens[sid]) state.screens[sid] = createScreenState(sid);
         });
         state.screenIds = targetIds;
-        if (!targetIds.includes(state.activeTarget)) state.activeTarget = targetIds[0];
-        if (targetIds.length === 1) state.syncAB = false;
-        rebuildScreensUI();
-        renderSettingsModal();
+        if (!state.screenIds.includes(state.activeTarget)) {
+          state.activeTarget = state.screenIds[0];
+        }
+        buildStudioPanes();
+        renderThumbnails();
+        renderSettingsScreenList();
         toast(`ตั้งค่าเป็น ${targetIds.length} หน้าจอแล้ว`);
       }
 
-      function rebuildScreensUI() {
-        buildStudioPanes();
-        renderDeckControls();
-        renderThumbnails(true);
-        syncAllScreens();
-      }
-
-      function renderSettingsModal() {
-        const list = $('screenMgrList');
-        if (!list) return;
-        const ids = getScreenIds();
-        document.querySelectorAll('.preset-btn').forEach((btn) => {
-          btn.classList.toggle('is-active', Number(btn.dataset.preset) === ids.length);
-        });
-        const addBtn = $('btnAddScreen');
-        if (addBtn) {
-          const canAdd = ids.length < SCREEN_LETTERS.length;
-          addBtn.disabled = !canAdd;
-          addBtn.style.opacity = canAdd ? '1' : '0.45';
+      function renderRemoteTargetButtons(ids, activeTarget, syncAB) {
+        const box = $('rmSyncControls');
+        if (!box) return;
+        const label = ids.length === 2 ? 'ซิงค์ A+B' : `ซิงค์ทุกจอ (${ids.length})`;
+        if (ids.length <= 1) {
+          box.innerHTML = `<span class="room-pill">จอ ${ids[0] || 'A'}</span>`;
+          return;
         }
-        list.innerHTML = ids.map((sid) => {
-          const s = state.screens[sid];
-          const deck = state.decks.get(s.deckId);
-          const desc = deck ? `${deck.name} · หน้า ${s.page}/${deck.numPages}` : 'ยังไม่ได้เลือกไฟล์';
-          const projOpen = s.detached && s.projWin && !s.projWin.closed;
-          const canDel = ids.length > 1;
-          return `
-            <div class="screen-mgr-item">
-              <div class="screen-mgr-left">
-                <span class="screen-tag${screenTagClass(sid)}">จอ ${sid}</span>
-                <div class="screen-mgr-meta">
-                  <div class="screen-mgr-name">หน้าจอแสดงผล ${sid}${projOpen ? ' · แยกจออยู่' : ''}</div>
-                  <div class="screen-mgr-desc">${escapeHtml(desc)}</div>
-                </div>
-              </div>
-              <div class="screen-mgr-actions">
-                <button class="btn btn-icon-sm" data-mgr-detach="${sid}" type="button" title="แยกหน้าต่างจอ ${sid}">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
-                </button>
-                <button class="btn btn-icon-sm" data-mgr-del="${sid}" type="button" title="ลบจอ ${sid}" ${canDel ? '' : 'disabled style="opacity:0.35;cursor:not-allowed;"'}>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        list.querySelectorAll('[data-mgr-detach]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            openProjectorWindow(btn.dataset.mgrDetach);
-            renderSettingsModal();
-          });
-        });
-        list.querySelectorAll('[data-mgr-del]').forEach((btn) => {
-          btn.addEventListener('click', () => removeDisplayScreen(btn.dataset.mgrDel));
-        });
+        box.innerHTML = `<button id="rmSyncBtn" class="btn btn-sm${syncAB ? ' is-active' : ''}" type="button">${label}</button>`;
+        $('rmSyncBtn')?.addEventListener('click', () => sendFromRemote({ type: 'toggleSync' }));
       }
 
-      function openSettingsModal() {
-        renderSettingsModal();
-        $('settingsModal')?.classList.remove('hidden');
+      // ===== PPTX & Media Parsers (Enhanced Layering, Layout Inheritance & Thai Wrapping) =====
+      const PPTX_PRESET_COLORS = {
+        black: '#000000', white: '#ffffff', red: '#ff0000', green: '#008000',
+        blue: '#0000ff', yellow: '#ffff00', cyan: '#00ffff', magenta: '#ff00ff',
+        gray: '#808080', grey: '#808080', dkGray: '#404040', ltGray: '#d3d3d3',
+        orange: '#ffa500', purple: '#800080', navy: '#000080', teal: '#008080'
+      };
+
+      function hexToRgbObj(hex) {
+        const clean = String(hex || '#000000').replace('#', '');
+        const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean.padEnd(6, '0');
+        return {
+          r: parseInt(full.slice(0, 2), 16) || 0,
+          g: parseInt(full.slice(2, 4), 16) || 0,
+          b: parseInt(full.slice(4, 6), 16) || 0
+        };
       }
 
-      function closeSettingsModal() {
-        $('settingsModal')?.classList.add('hidden');
+      function applyPptxColorModifiers(baseHex, colorNode) {
+        if (!baseHex) return null;
+        let { r, g, b } = hexToRgbObj(baseHex);
+        let alpha = 1;
+        if (colorNode) {
+          for (const ch of Array.from(colorNode.children || [])) {
+            const name = ch.localName;
+            const val = Number(ch.getAttribute('val')) / 100000;
+            if (Number.isNaN(val)) continue;
+            if (name === 'alpha') alpha = clamp(val, 0, 1);
+            else if (name === 'tint') {
+              r = Math.round(r * val + 255 * (1 - val));
+              g = Math.round(g * val + 255 * (1 - val));
+              b = Math.round(b * val + 255 * (1 - val));
+            } else if (name === 'shade') {
+              r = Math.round(r * val);
+              g = Math.round(g * val);
+              b = Math.round(b * val);
+            } else if (name === 'lumMod') {
+              r = clamp(Math.round(r * val), 0, 255);
+              g = clamp(Math.round(g * val), 0, 255);
+              b = clamp(Math.round(b * val), 0, 255);
+            } else if (name === 'lumOff') {
+              const off = Math.round(255 * val);
+              r = clamp(r + off, 0, 255);
+              g = clamp(g + off, 0, 255);
+              b = clamp(b + off, 0, 255);
+            }
+          }
+        }
+        return alpha < 0.999 ? `rgba(${r},${g},${b},${alpha.toFixed(3)})` : `rgb(${r},${g},${b})`;
       }
 
-      // ===== PPTX & Media Parsers =====
       function parsePptxColor(node, themeColors) {
         if (!node) return null;
         const srgb = node.getElementsByTagName('a:srgbClr')[0];
-        if (srgb && srgb.getAttribute('val')) return '#' + srgb.getAttribute('val');
+        if (srgb && srgb.getAttribute('val')) {
+          return applyPptxColorModifiers('#' + srgb.getAttribute('val'), srgb);
+        }
         const scheme = node.getElementsByTagName('a:schemeClr')[0];
         if (scheme) {
           const val = scheme.getAttribute('val');
-          if (themeColors && themeColors[val]) return themeColors[val];
+          const mapped = themeColors?.[val] || (
+            val === 'tx1' ? themeColors?.dk1 :
+            val === 'bg1' ? themeColors?.lt1 :
+            val === 'tx2' ? themeColors?.dk2 :
+            val === 'bg2' ? themeColors?.lt2 : null
+          );
+          if (mapped) return applyPptxColorModifiers(mapped, scheme);
+        }
+        const sys = node.getElementsByTagName('a:sysClr')[0];
+        if (sys && sys.getAttribute('lastClr')) {
+          return applyPptxColorModifiers('#' + sys.getAttribute('lastClr'), sys);
+        }
+        const prst = node.getElementsByTagName('a:prstClr')[0];
+        if (prst && PPTX_PRESET_COLORS[prst.getAttribute('val')]) {
+          return applyPptxColorModifiers(PPTX_PRESET_COLORS[prst.getAttribute('val')], prst);
         }
         return null;
+      }
+
+      function directChildByLocal(parent, localName) {
+        if (!parent) return null;
+        for (const ch of Array.from(parent.children || [])) {
+          if (ch.localName === localName) return ch;
+        }
+        return null;
+      }
+
+      function resolveZipPath(baseFilePath, target) {
+        if (!target) return '';
+        if (target.startsWith('/')) return target.slice(1);
+        const parts = baseFilePath.split('/');
+        parts.pop();
+        for (const seg of target.split('/')) {
+          if (!seg || seg === '.') continue;
+          if (seg === '..') parts.pop();
+          else parts.push(seg);
+        }
+        return parts.join('/');
+      }
+
+      function readXfrmBox(xfrmNode) {
+        if (!xfrmNode) return null;
+        const off = directChildByLocal(xfrmNode, 'off');
+        const ext = directChildByLocal(xfrmNode, 'ext');
+        if (!off || !ext) return null;
+        const x = Number(off.getAttribute('x'));
+        const y = Number(off.getAttribute('y'));
+        const w = Number(ext.getAttribute('cx'));
+        const h = Number(ext.getAttribute('cy'));
+        if ([x, y, w, h].some((n) => Number.isNaN(n))) return null;
+        const rot = (Number(xfrmNode.getAttribute('rot')) || 0) / 60000;
+        const flipH = xfrmNode.getAttribute('flipH') === '1';
+        const flipV = xfrmNode.getAttribute('flipV') === '1';
+        return { x, y, w, h, rot, flipH, flipV };
+      }
+
+      function parseSrcRect(blipFillNode) {
+        const sr = blipFillNode?.getElementsByTagName('a:srcRect')[0];
+        if (!sr) return null;
+        const l = clamp((Number(sr.getAttribute('l')) || 0) / 100000, 0, 0.9);
+        const t = clamp((Number(sr.getAttribute('t')) || 0) / 100000, 0, 0.9);
+        const r = clamp((Number(sr.getAttribute('r')) || 0) / 100000, 0, 0.9);
+        const b = clamp((Number(sr.getAttribute('b')) || 0) / 100000, 0, 0.9);
+        if (!l && !t && !r && !b) return null;
+        return { l, t, r, b };
+      }
+
+      function parseGradFill(gradNode, themeColors) {
+        if (!gradNode) return null;
+        const stops = [];
+        for (const gs of Array.from(gradNode.getElementsByTagName('a:gs'))) {
+          const pos = clamp((Number(gs.getAttribute('pos')) || 0) / 100000, 0, 1);
+          const col = parsePptxColor(gs, themeColors);
+          if (col) stops.push({ pos, color: col });
+        }
+        if (stops.length < 2) return null;
+        stops.sort((a, b) => a.pos - b.pos);
+        const lin = gradNode.getElementsByTagName('a:lin')[0];
+        const angle = (Number(lin?.getAttribute('ang')) || 0) / 60000;
+        return { angle, stops };
       }
 
       async function parsePptxDeck(file, id) {
@@ -1935,49 +2049,76 @@
         const zip = await JSZip.loadAsync(await file.arrayBuffer());
         const parser = new DOMParser();
 
-        // Parse theme colors
-        const themeColors = { dk1: '#111318', lt1: '#ffffff', dk2: '#334155', lt2: '#f1f5f9', accent1: '#2563eb' };
-        const themeFile = zip.file('ppt/theme/theme1.xml');
-        if (themeFile) {
-          const tDoc = parser.parseFromString(await themeFile.async('string'), 'application/xml');
-          const clrScheme = tDoc.getElementsByTagName('a:clrScheme')[0];
+        const xmlCache = new Map();
+        async function loadXml(path) {
+          if (!path) return null;
+          if (xmlCache.has(path)) return xmlCache.get(path);
+          const f = zip.file(path);
+          if (!f) { xmlCache.set(path, null); return null; }
+          const doc = parser.parseFromString(await f.async('string'), 'application/xml');
+          xmlCache.set(path, doc);
+          return doc;
+        }
+
+        async function loadRels(filePath) {
+          const idx = filePath.lastIndexOf('/');
+          const dir = idx >= 0 ? filePath.slice(0, idx) : '';
+          const base = idx >= 0 ? filePath.slice(idx + 1) : filePath;
+          const relsPath = (dir ? dir + '/' : '') + '_rels/' + base + '.rels';
+          const rDoc = await loadXml(relsPath);
+          const map = {};
+          if (rDoc) {
+            for (const r of Array.from(rDoc.getElementsByTagName('Relationship'))) {
+              map[r.getAttribute('Id')] = {
+                target: resolveZipPath(filePath, r.getAttribute('Target') || ''),
+                type: r.getAttribute('Type') || ''
+              };
+            }
+          }
+          return map;
+        }
+
+        // Parse theme colors (with tx1/bg1/tx2/bg2 aliases)
+        const themeColors = {
+          dk1: '#111318', lt1: '#ffffff', dk2: '#334155', lt2: '#f1f5f9',
+          accent1: '#2563eb', accent2: '#dc2626', accent3: '#16a34a',
+          accent4: '#7c3aed', accent5: '#0891b2', accent6: '#ea580c',
+          hlink: '#2563eb', folHlink: '#7c3aed'
+        };
+        const themeFilePath = Object.keys(zip.files).find((k) => /^ppt\/theme\/theme\d*\.xml$/.test(k));
+        if (themeFilePath) {
+          const tDoc = await loadXml(themeFilePath);
+          const clrScheme = tDoc?.getElementsByTagName('a:clrScheme')[0];
           if (clrScheme) {
-            Array.from(clrScheme.children).forEach((ch) => {
+            for (const ch of Array.from(clrScheme.children)) {
               const name = ch.localName;
               const srgb = ch.getElementsByTagName('a:srgbClr')[0];
               const sys = ch.getElementsByTagName('a:sysClr')[0];
               if (srgb?.getAttribute('val')) themeColors[name] = '#' + srgb.getAttribute('val');
               else if (sys?.getAttribute('lastClr')) themeColors[name] = '#' + sys.getAttribute('lastClr');
-            });
+            }
           }
         }
+        themeColors.tx1 = themeColors.dk1;
+        themeColors.bg1 = themeColors.lt1;
+        themeColors.tx2 = themeColors.dk2;
+        themeColors.bg2 = themeColors.lt2;
 
-        // Slide size
+        // Slide size & ordered slide paths
         let slideW = 12192000, slideH = 6858000;
-        const presFile = zip.file('ppt/presentation.xml');
         let slideFiles = [];
-        if (presFile) {
-          const pDoc = parser.parseFromString(await presFile.async('string'), 'application/xml');
+        const pDoc = await loadXml('ppt/presentation.xml');
+        if (pDoc) {
           const sldSz = pDoc.getElementsByTagName('p:sldSz')[0];
           if (sldSz) {
             slideW = Number(sldSz.getAttribute('cx')) || slideW;
             slideH = Number(sldSz.getAttribute('cy')) || slideH;
           }
-          const relsFile = zip.file('ppt/_rels/presentation.xml.rels');
-          const relMap = {};
-          if (relsFile) {
-            const rDoc = parser.parseFromString(await relsFile.async('string'), 'application/xml');
-            Array.from(rDoc.getElementsByTagName('Relationship')).forEach((r) => {
-              relMap[r.getAttribute('Id')] = r.getAttribute('Target');
-            });
-          }
-          Array.from(pDoc.getElementsByTagName('p:sldId')).forEach((el) => {
+          const presRels = await loadRels('ppt/presentation.xml');
+          for (const el of Array.from(pDoc.getElementsByTagName('p:sldId'))) {
             const rid = el.getAttribute('r:id');
-            if (rid && relMap[rid]) {
-              const tgt = relMap[rid].replace(/^\/?/, '');
-              slideFiles.push(tgt.startsWith('ppt/') ? tgt : 'ppt/' + tgt);
-            }
-          });
+            if (rid && presRels[rid]?.target) slideFiles.push(presRels[rid].target);
+          }
         }
         if (!slideFiles.length) {
           slideFiles = Object.keys(zip.files)
@@ -1986,133 +2127,313 @@
         }
 
         const mediaBlobUrls = new Map();
-        async function getMediaUrl(path) {
-          const clean = path.replace(/^(\.\.\/)+/, 'ppt/').replace(/^ppt\/ppt\//, 'ppt/');
-          if (mediaBlobUrls.has(clean)) return mediaBlobUrls.get(clean);
-          const f = zip.file(clean);
-          if (!f) return '';
-          const ext = clean.split('.').pop().toLowerCase();
+        async function getMediaAsset(zipPath) {
+          if (!zipPath) return null;
+          if (mediaBlobUrls.has(zipPath)) return mediaBlobUrls.get(zipPath);
+          const f = zip.file(zipPath);
+          if (!f) return null;
+          const ext = (zipPath.split('.').pop() || '').toLowerCase();
           const mime = ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' :
-                       ext === 'webp' ? 'image/webp' : ext === 'mp4' ? 'video/mp4' :
-                       ext === 'webm' ? 'video/webm' : ext === 'mov' ? 'video/quicktime' : 'image/jpeg';
+                       ext === 'webp' ? 'image/webp' : ext === 'svg' ? 'image/svg+xml' :
+                       ext === 'mp4' ? 'video/mp4' : ext === 'webm' ? 'video/webm' :
+                       ext === 'mov' ? 'video/quicktime' : 'image/jpeg';
           const url = URL.createObjectURL(new Blob([await f.async('arraybuffer')], { type: mime }));
-          mediaBlobUrls.set(clean, { url, ext });
-          return mediaBlobUrls.get(clean);
+          const asset = { url, ext };
+          mediaBlobUrls.set(zipPath, asset);
+          return asset;
+        }
+
+        async function parseBackground(doc, rels) {
+          if (!doc) return null;
+          const bgNode = doc.getElementsByTagName('p:bg')[0];
+          if (!bgNode) return null;
+          const bgPr = directChildByLocal(bgNode, 'bgPr');
+          if (bgPr) {
+            const blipFill = directChildByLocal(bgPr, 'blipFill');
+            if (blipFill) {
+              const blip = blipFill.getElementsByTagName('a:blip')[0];
+              const rid = blip?.getAttribute('r:embed');
+              if (rid && rels[rid]?.target) {
+                const m = await getMediaAsset(rels[rid].target);
+                if (m?.url) return { kind: 'image', url: m.url };
+              }
+            }
+            const gradFill = directChildByLocal(bgPr, 'gradFill');
+            if (gradFill) {
+              const g = parseGradFill(gradFill, themeColors);
+              if (g) return { kind: 'grad', grad: g };
+            }
+            const solidFill = directChildByLocal(bgPr, 'solidFill');
+            if (solidFill) {
+              const col = parsePptxColor(solidFill, themeColors);
+              if (col) return { kind: 'solid', color: col };
+            }
+          }
+          const bgRef = directChildByLocal(bgNode, 'bgRef');
+          if (bgRef) {
+            const col = parsePptxColor(bgRef, themeColors);
+            if (col) return { kind: 'solid', color: col };
+          }
+          return null;
+        }
+
+        function collectPlaceholders(doc) {
+          const map = new Map();
+          if (!doc) return map;
+          for (const sp of Array.from(doc.getElementsByTagName('p:sp'))) {
+            const ph = sp.getElementsByTagName('p:ph')[0];
+            if (!ph) continue;
+            const spPr = directChildByLocal(sp, 'spPr');
+            const box = readXfrmBox(directChildByLocal(spPr, 'xfrm'));
+            if (!box) continue;
+            const phType = ph.getAttribute('type') || '';
+            const phIdx = ph.getAttribute('idx') || '';
+            if (phIdx) map.set('idx:' + phIdx, box);
+            if (phType) map.set('type:' + phType, box);
+          }
+          return map;
+        }
+
+        function mapRectThroughGroups(box, groupStack) {
+          let { x, y, w, h, rot, flipH, flipV } = box;
+          for (let i = groupStack.length - 1; i >= 0; i--) {
+            const g = groupStack[i];
+            const sx = g.chW ? (g.w / g.chW) : 1;
+            const sy = g.chH ? (g.h / g.chH) : 1;
+            x = g.x + (x - g.chX) * sx;
+            y = g.y + (y - g.chY) * sy;
+            w = w * sx;
+            h = h * sy;
+            rot += g.rot || 0;
+          }
+          return {
+            x: x / slideW, y: y / slideH, w: w / slideW, h: h / slideH,
+            rot, flipH, flipV
+          };
         }
 
         const slides = [];
         const pageTexts = new Map();
 
         for (let idx = 0; idx < slideFiles.length; idx++) {
-          const sf = zip.file(slideFiles[idx]);
-          if (!sf) continue;
-          const sDoc = parser.parseFromString(await sf.async('string'), 'application/xml');
-          const relPath = slideFiles[idx].replace('ppt/slides/', 'ppt/slides/_rels/') + '.rels';
-          const relMap = {};
-          const rf = zip.file(relPath);
-          if (rf) {
-            const rDoc = parser.parseFromString(await rf.async('string'), 'application/xml');
-            Array.from(rDoc.getElementsByTagName('Relationship')).forEach((r) => {
-              relMap[r.getAttribute('Id')] = r.getAttribute('Target');
-            });
-          }
+          const slidePath = slideFiles[idx];
+          const sDoc = await loadXml(slidePath);
+          if (!sDoc) continue;
+          const rels = await loadRels(slidePath);
 
-          // Background color
-          let bg = '#ffffff';
-          const bgNode = sDoc.getElementsByTagName('p:bg')[0];
-          const bgCol = parsePptxColor(bgNode, themeColors);
-          if (bgCol) bg = bgCol;
+          // Resolve slideLayout & slideMaster for background & placeholder inheritance
+          const layoutRel = Object.values(rels).find((r) => r.type.includes('slideLayout'));
+          const layoutDoc = layoutRel ? await loadXml(layoutRel.target) : null;
+          const layoutRels = layoutRel ? await loadRels(layoutRel.target) : {};
+          const masterRel = Object.values(layoutRels).find((r) => r.type.includes('slideMaster'));
+          const masterDoc = masterRel ? await loadXml(masterRel.target) : null;
+          const masterRels = masterRel ? await loadRels(masterRel.target) : {};
+
+          const bg =
+            (await parseBackground(sDoc, rels)) ||
+            (await parseBackground(layoutDoc, layoutRels)) ||
+            (await parseBackground(masterDoc, masterRels)) ||
+            { kind: 'solid', color: '#ffffff' };
+
+          const phMap = new Map([...collectPlaceholders(masterDoc), ...collectPlaceholders(layoutDoc)]);
 
           const items = [];
           const liveMedia = [];
           let hasVideo = false, hasGif = false;
           const textsCollected = [];
 
-          // Pictures & Videos
-          for (const pic of Array.from(sDoc.getElementsByTagName('p:pic'))) {
-            const xfrm = pic.getElementsByTagName('a:xfrm')[0];
-            const off = xfrm?.getElementsByTagName('a:off')[0];
-            const ext = xfrm?.getElementsByTagName('a:ext')[0];
-            const x = (Number(off?.getAttribute('x')) || 0) / slideW;
-            const y = (Number(off?.getAttribute('y')) || 0) / slideH;
-            const w = (Number(ext?.getAttribute('cx')) || slideW) / slideW;
-            const h = (Number(ext?.getAttribute('cy')) || slideH) / slideH;
+          async function walkContainer(container, groupStack) {
+            if (!container) return;
+            for (const el of Array.from(container.children || [])) {
+              const tag = el.localName;
 
-            const vidFile = pic.getElementsByTagName('a:videoFile')[0];
-            const blip = pic.getElementsByTagName('a:blip')[0];
-            if (vidFile) {
-              const rid = vidFile.getAttribute('r:link') || vidFile.getAttribute('r:embed');
-              if (rid && relMap[rid]) {
-                const m = await getMediaUrl(relMap[rid]);
-                if (m?.url) {
-                  hasVideo = true;
-                  liveMedia.push({ kind: 'video', url: m.url, x, y, w, h });
-                }
+              if (tag === 'grpSp') {
+                const grpSpPr = directChildByLocal(el, 'grpSpPr');
+                const xfrm = directChildByLocal(grpSpPr, 'xfrm');
+                const box = readXfrmBox(xfrm);
+                const chOff = directChildByLocal(xfrm, 'chOff');
+                const chExt = directChildByLocal(xfrm, 'chExt');
+                const nextStack = box ? [...groupStack, {
+                  x: box.x, y: box.y, w: box.w, h: box.h, rot: box.rot,
+                  chX: Number(chOff?.getAttribute('x')) || 0,
+                  chY: Number(chOff?.getAttribute('y')) || 0,
+                  chW: Number(chExt?.getAttribute('cx')) || box.w,
+                  chH: Number(chExt?.getAttribute('cy')) || box.h
+                }] : groupStack;
+                await walkContainer(el, nextStack);
+                continue;
               }
-            }
-            if (blip) {
-              const rid = blip.getAttribute('r:embed');
-              if (rid && relMap[rid]) {
-                const m = await getMediaUrl(relMap[rid]);
-                if (m?.url) {
-                  if (m.ext === 'gif') {
-                    hasGif = true;
-                    liveMedia.push({ kind: 'img', url: m.url, x, y, w, h });
+
+              if (tag === 'pic') {
+                const spPr = directChildByLocal(el, 'spPr');
+                const box = readXfrmBox(directChildByLocal(spPr, 'xfrm'));
+                if (!box) continue;
+                const rect = mapRectThroughGroups(box, groupStack);
+                const vidFile = el.getElementsByTagName('a:videoFile')[0];
+                const blipFill = directChildByLocal(el, 'blipFill');
+                const blip = blipFill?.getElementsByTagName('a:blip')[0];
+                const srcRect = parseSrcRect(blipFill);
+                const prst = directChildByLocal(spPr, 'prstGeom')?.getAttribute('prst') || 'rect';
+
+                if (vidFile) {
+                  const rid = vidFile.getAttribute('r:link') || vidFile.getAttribute('r:embed');
+                  if (rid && rels[rid]?.target) {
+                    const m = await getMediaAsset(rels[rid].target);
+                    if (m?.url) {
+                      hasVideo = true;
+                      liveMedia.push({ kind: 'video', url: m.url, ...rect });
+                    }
                   }
-                  items.push({ kind: 'image', url: m.url, x, y, w, h });
+                }
+                if (blip) {
+                  const rid = blip.getAttribute('r:embed');
+                  if (rid && rels[rid]?.target) {
+                    const m = await getMediaAsset(rels[rid].target);
+                    if (m?.url) {
+                      if (m.ext === 'gif') {
+                        hasGif = true;
+                        liveMedia.push({ kind: 'img', url: m.url, ...rect });
+                      }
+                      items.push({ kind: 'image', url: m.url, srcRect, prst, ...rect });
+                    }
+                  }
+                }
+                continue;
+              }
+
+              if (tag === 'sp' || tag === 'cxnSp') {
+                const spPr = directChildByLocal(el, 'spPr');
+                let box = readXfrmBox(directChildByLocal(spPr, 'xfrm'));
+                const ph = el.getElementsByTagName('p:ph')[0];
+                const phType = ph?.getAttribute('type') || '';
+                const phIdx = ph?.getAttribute('idx') || '';
+                if (!box && ph) {
+                  box = phMap.get('idx:' + phIdx) || phMap.get('type:' + phType) || null;
+                }
+                if (!box) continue;
+                const rect = mapRectThroughGroups(box, groupStack);
+
+                const prst = directChildByLocal(spPr, 'prstGeom')?.getAttribute('prst') || 'rect';
+                const noFill = !!directChildByLocal(spPr, 'noFill');
+                let fillColor = null, gradFill = null, imgFill = null, imgSrcRect = null;
+
+                if (!noFill) {
+                  const blipFill = directChildByLocal(spPr, 'blipFill');
+                  const blip = blipFill?.getElementsByTagName('a:blip')[0];
+                  if (blip) {
+                    const rid = blip.getAttribute('r:embed');
+                    if (rid && rels[rid]?.target) {
+                      const m = await getMediaAsset(rels[rid].target);
+                      if (m?.url) { imgFill = m.url; imgSrcRect = parseSrcRect(blipFill); }
+                    }
+                  }
+                  const gf = directChildByLocal(spPr, 'gradFill');
+                  if (gf) gradFill = parseGradFill(gf, themeColors);
+                  const sf = directChildByLocal(spPr, 'solidFill');
+                  if (sf) fillColor = parsePptxColor(sf, themeColors);
+                  if (!fillColor && !gradFill && !imgFill) {
+                    const styleFill = directChildByLocal(directChildByLocal(el, 'style'), 'fillRef');
+                    if (styleFill && Number(styleFill.getAttribute('idx') || 0) > 0) {
+                      fillColor = parsePptxColor(styleFill, themeColors);
+                    }
+                  }
+                }
+
+                let strokeColor = null, strokeWidthPt = 0;
+                const ln = directChildByLocal(spPr, 'ln');
+                if (ln && !directChildByLocal(ln, 'noFill')) {
+                  strokeColor = parsePptxColor(directChildByLocal(ln, 'solidFill'), themeColors);
+                  strokeWidthPt = (Number(ln.getAttribute('w')) || 12700) / 12700;
+                }
+
+                // Parse Text Body with per-run formatting & alignment
+                const txBody = directChildByLocal(el, 'txBody');
+                let paras = [];
+                let vAlign = 't';
+                let insets = { l: 0.008, t: 0.006, r: 0.008, b: 0.006 };
+                if (txBody) {
+                  const bodyPr = directChildByLocal(txBody, 'bodyPr');
+                  if (bodyPr) {
+                    vAlign = bodyPr.getAttribute('anchor') || 't';
+                    const lIns = Number(bodyPr.getAttribute('lIns'));
+                    const tIns = Number(bodyPr.getAttribute('tIns'));
+                    const rIns = Number(bodyPr.getAttribute('rIns'));
+                    const bIns = Number(bodyPr.getAttribute('bIns'));
+                    insets = {
+                      l: (Number.isNaN(lIns) ? 91440 : lIns) / slideW,
+                      t: (Number.isNaN(tIns) ? 45720 : tIns) / slideH,
+                      r: (Number.isNaN(rIns) ? 91440 : rIns) / slideW,
+                      b: (Number.isNaN(bIns) ? 45720 : bIns) / slideH
+                    };
+                  }
+                  const defaultPt = (phType === 'title' || phType === 'ctrTitle') ? 40
+                    : phType === 'subTitle' ? 24 : 18;
+                  const defaultColor = (bg.kind === 'solid' && hexToRgbObj(bg.color).r < 60 && hexToRgbObj(bg.color).g < 60 && !fillColor)
+                    ? '#ffffff' : (themeColors.tx1 || '#111318');
+
+                  let autoNumIdx = 1;
+                  for (const p of Array.from(txBody.children || []).filter((c) => c.localName === 'p')) {
+                    const pPr = directChildByLocal(p, 'pPr');
+                    const align = pPr?.getAttribute('algn') || (phType === 'ctrTitle' || phType === 'subTitle' ? 'ctr' : 'l');
+                    const defRPr = directChildByLocal(pPr, 'defRPr');
+                    const pDefPt = Number(defRPr?.getAttribute('sz')) ? Number(defRPr.getAttribute('sz')) / 100 : defaultPt;
+                    const pDefBold = defRPr?.getAttribute('b') === '1' || phType === 'title' || phType === 'ctrTitle';
+                    const pDefColor = parsePptxColor(directChildByLocal(defRPr, 'solidFill'), themeColors) || defaultColor;
+
+                    let bullet = '';
+                    if (pPr && !directChildByLocal(pPr, 'buNone')) {
+                      const buChar = directChildByLocal(pPr, 'buChar');
+                      const buAuto = directChildByLocal(pPr, 'buAutoNum');
+                      if (buChar?.getAttribute('char')) bullet = buChar.getAttribute('char') + ' ';
+                      else if (buAuto) bullet = (autoNumIdx++) + '. ';
+                    }
+
+                    const runs = [];
+                    let paraPlain = '';
+                    for (const ch of Array.from(p.children || [])) {
+                      if (ch.localName === 'br') {
+                        runs.push({ br: true, fontSize: pDefPt });
+                      } else if (ch.localName === 'r' || ch.localName === 'fld') {
+                        const t = directChildByLocal(ch, 't')?.textContent || '';
+                        if (!t) continue;
+                        const rPr = directChildByLocal(ch, 'rPr');
+                        const szAttr = Number(rPr?.getAttribute('sz'));
+                        const fontSize = szAttr ? szAttr / 100 : pDefPt;
+                        const bold = rPr?.getAttribute('b') === '1' || (rPr?.getAttribute('b') !== '0' && pDefBold);
+                        const italic = rPr?.getAttribute('i') === '1';
+                        const color = parsePptxColor(directChildByLocal(rPr, 'solidFill'), themeColors) || pDefColor;
+                        runs.push({ text: t, fontSize, bold, italic, color });
+                        paraPlain += t;
+                      }
+                    }
+                    if (bullet && runs.length && !runs[0].br) {
+                      runs[0].text = bullet + runs[0].text;
+                    }
+                    if (runs.length) {
+                      paras.push({ align, runs, maxPt: Math.max(...runs.map((r) => r.fontSize || pDefPt)) });
+                      if (paraPlain.trim()) textsCollected.push(paraPlain.trim());
+                    }
+                  }
+                }
+
+                if (fillColor || gradFill || imgFill || strokeColor || paras.length) {
+                  items.push({
+                    kind: 'shape', prst, fillColor, gradFill, imgFill, imgSrcRect,
+                    strokeColor, strokeWidthPt, paras, vAlign, insets, ...rect
+                  });
                 }
               }
             }
           }
 
-          // Text Shapes
-          for (const sp of Array.from(sDoc.getElementsByTagName('p:sp'))) {
-            const xfrm = sp.getElementsByTagName('a:xfrm')[0];
-            const off = xfrm?.getElementsByTagName('a:off')[0];
-            const ext = xfrm?.getElementsByTagName('a:ext')[0];
-            const x = (Number(off?.getAttribute('x')) || 0) / slideW;
-            const y = (Number(off?.getAttribute('y')) || 0) / slideH;
-            const w = (Number(ext?.getAttribute('cx')) || slideW * 0.8) / slideW;
-            const h = (Number(ext?.getAttribute('cy')) || slideH * 0.2) / slideH;
-
-            const fillNode = sp.getElementsByTagName('p:spPr')[0]?.getElementsByTagName('a:solidFill')[0];
-            const fillColor = parsePptxColor(fillNode, themeColors);
-
-            const paras = [];
-            for (const p of Array.from(sp.getElementsByTagName('a:p'))) {
-              let line = '';
-              let fontSize = 24;
-              let color = '#111318';
-              let bold = false;
-              for (const r of Array.from(p.getElementsByTagName('a:r'))) {
-                const t = r.getElementsByTagName('a:t')[0]?.textContent || '';
-                if (t) line += t;
-                const rPr = r.getElementsByTagName('a:rPr')[0];
-                if (rPr) {
-                  const sz = Number(rPr.getAttribute('sz'));
-                  if (sz) fontSize = sz / 100;
-                  if (rPr.getAttribute('b') === '1') bold = true;
-                  const c = parsePptxColor(rPr.getElementsByTagName('a:solidFill')[0], themeColors);
-                  if (c) color = c;
-                }
-              }
-              if (line.trim()) {
-                paras.push({ text: line, fontSize, color, bold });
-                textsCollected.push(line.trim());
-              }
-            }
-            if (fillColor || paras.length) {
-              items.push({ kind: 'shape', x, y, w, h, fillColor, paras });
-            }
-          }
+          const spTree = sDoc.getElementsByTagName('p:spTree')[0];
+          await walkContainer(spTree, []);
 
           // Speaker Notes
-          const noteRel = Object.values(relMap).find((t) => t.includes('notesSlides/'));
+          const noteRel = Object.values(rels).find((r) => r.target.includes('notesSlides/'));
           if (noteRel) {
-            const nPath = noteRel.replace(/^(\.\.\/)+/, 'ppt/');
-            const nf = zip.file(nPath);
-            if (nf) {
-              const nDoc = parser.parseFromString(await nf.async('string'), 'application/xml');
+            const nDoc = await loadXml(noteRel.target);
+            if (nDoc) {
               const noteTxt = Array.from(nDoc.getElementsByTagName('a:t')).map((t) => t.textContent).join(' ').trim();
               if (noteTxt) state.notes.set(`${id}_${idx + 1}`, noteTxt);
             }
@@ -2126,61 +2447,230 @@
           id, name: file.name, type: 'pptx',
           numPages: Math.max(1, slides.length),
           aspect: slideW / slideH,
+          slideWidthPt: slideW / 12700,
           slides, pageTexts
         };
       }
 
+      const pptxImgCache = new Map();
+      function loadCachedImage(url) {
+        if (pptxImgCache.has(url)) return pptxImgCache.get(url);
+        const p = new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = url;
+        });
+        pptxImgCache.set(url, p);
+        return p;
+      }
+
+      const thaiSegmenter = (typeof Intl !== 'undefined' && Intl.Segmenter)
+        ? new Intl.Segmenter('th', { granularity: 'word' })
+        : null;
+
+      function segmentTextTokens(str) {
+        if (!str) return [];
+        if (thaiSegmenter) {
+          return Array.from(thaiSegmenter.segment(str), (s) => s.segment);
+        }
+        return str.match(/(\s+|\S+)/g) || [str];
+      }
+
+      function tracePptxShapePath(ctx, prst, x, y, w, h) {
+        ctx.beginPath();
+        if (prst === 'ellipse' || prst === 'oval') {
+          ctx.ellipse(x + w / 2, y + h / 2, Math.abs(w) / 2, Math.abs(h) / 2, 0, 0, Math.PI * 2);
+        } else if (prst === 'roundRect' || prst === 'snip1Rect') {
+          const r = Math.min(Math.abs(w), Math.abs(h)) * 0.14;
+          ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
+        } else if (prst === 'triangle') {
+          ctx.moveTo(x + w / 2, y);
+          ctx.lineTo(x + w, y + h);
+          ctx.lineTo(x, y + h);
+          ctx.closePath();
+        } else if (prst === 'line' || prst === 'straightConnector1') {
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + w, y + h);
+        } else {
+          ctx.rect(x, y, w, h);
+        }
+      }
+
+      function makeCanvasGrad(ctx, grad, x, y, w, h) {
+        const rad = ((grad.angle || 0) * Math.PI) / 180;
+        const cx = x + w / 2, cy = y + h / 2;
+        const dx = Math.cos(rad) * (w / 2);
+        const dy = Math.sin(rad) * (h / 2);
+        const g = ctx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
+        grad.stops.forEach((st) => g.addColorStop(st.pos, st.color));
+        return g;
+      }
+
+      function drawImageCropped(ctx, img, x, y, w, h, srcRect) {
+        if (!img || !img.naturalWidth) return;
+        if (srcRect) {
+          const sx = img.naturalWidth * srcRect.l;
+          const sy = img.naturalHeight * srcRect.t;
+          const sw = Math.max(1, img.naturalWidth * (1 - srcRect.l - srcRect.r));
+          const sh = Math.max(1, img.naturalHeight * (1 - srcRect.t - srcRect.b));
+          ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+        } else {
+          ctx.drawImage(img, x, y, w, h);
+        }
+      }
+
       async function renderPptxSlideToCanvas(deck, pageNum, widthPx) {
-        const sl = deck.slides[pageNum - 1] || { bg: '#ffffff', items: [] };
+        const sl = deck.slides[pageNum - 1] || { bg: { kind: 'solid', color: '#ffffff' }, items: [] };
         const w = Math.max(320, Math.round(widthPx));
         const h = Math.max(180, Math.round(w / (deck.aspect || (16 / 9))));
+        const ptToPx = w / (deck.slideWidthPt || 960);
+
         const c = document.createElement('canvas');
         c.width = w; c.height = h;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = sl.bg || '#ffffff';
-        ctx.fillRect(0, 0, w, h);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
 
+        // 1. Background
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        if (sl.bg?.kind === 'solid') {
+          ctx.fillStyle = sl.bg.color;
+          ctx.fillRect(0, 0, w, h);
+        } else if (sl.bg?.kind === 'grad') {
+          ctx.fillStyle = makeCanvasGrad(ctx, sl.bg.grad, 0, 0, w, h);
+          ctx.fillRect(0, 0, w, h);
+        } else if (sl.bg?.kind === 'image') {
+          const bgImg = await loadCachedImage(sl.bg.url);
+          if (bgImg) ctx.drawImage(bgImg, 0, 0, w, h);
+        }
+
+        // 2. Render items in true Z-order
         for (const item of sl.items) {
+          const ix = item.x * w, iy = item.y * h, iw = item.w * w, ih = item.h * h;
+          ctx.save();
+          if (item.rot || item.flipH || item.flipV) {
+            ctx.translate(ix + iw / 2, iy + ih / 2);
+            if (item.rot) ctx.rotate((item.rot * Math.PI) / 180);
+            if (item.flipH || item.flipV) ctx.scale(item.flipH ? -1 : 1, item.flipV ? -1 : 1);
+            ctx.translate(-(ix + iw / 2), -(iy + ih / 2));
+          }
+
           if (item.kind === 'image') {
-            await new Promise((resolve) => {
-              const img = new Image();
-              img.onload = () => {
-                ctx.drawImage(img, item.x * w, item.y * h, item.w * w, item.h * h);
-                resolve();
-              };
-              img.onerror = resolve;
-              img.src = item.url;
-            });
-          } else if (item.kind === 'shape') {
-            const sx = item.x * w, sy = item.y * h, sw = item.w * w, sh = item.h * h;
-            if (item.fillColor) {
-              ctx.fillStyle = item.fillColor;
-              ctx.fillRect(sx, sy, sw, sh);
-            }
-            let curY = sy + 10 * (w / 960);
-            for (const p of item.paras) {
-              const pxSize = Math.max(10, p.fontSize * (w / 720));
-              ctx.font = `${p.bold ? '700' : '400'} ${pxSize}px 'Inter','Noto Sans Thai',sans-serif`;
-              ctx.fillStyle = p.color || '#111318';
-              ctx.textBaseline = 'top';
-              const words = p.text.split(' ');
-              let line = '';
-              for (const word of words) {
-                const test = line ? line + ' ' + word : word;
-                if (ctx.measureText(test).width > sw - 12 && line) {
-                  ctx.fillText(line, sx + 6, curY);
-                  curY += pxSize * 1.3;
-                  line = word;
-                } else {
-                  line = test;
-                }
+            const img = await loadCachedImage(item.url);
+            if (img) {
+              if (item.prst && item.prst !== 'rect') {
+                tracePptxShapePath(ctx, item.prst, ix, iy, iw, ih);
+                ctx.clip();
               }
-              if (line) {
-                ctx.fillText(line, sx + 6, curY);
-                curY += pxSize * 1.35;
+              drawImageCropped(ctx, img, ix, iy, iw, ih, item.srcRect);
+            }
+          } else if (item.kind === 'shape') {
+            tracePptxShapePath(ctx, item.prst, ix, iy, iw, ih);
+            if (item.imgFill) {
+              const img = await loadCachedImage(item.imgFill);
+              if (img) {
+                ctx.save();
+                ctx.clip();
+                drawImageCropped(ctx, img, ix, iy, iw, ih, item.imgSrcRect);
+                ctx.restore();
+              }
+            } else if (item.gradFill) {
+              ctx.fillStyle = makeCanvasGrad(ctx, item.gradFill, ix, iy, iw, ih);
+              ctx.fill();
+            } else if (item.fillColor) {
+              ctx.fillStyle = item.fillColor;
+              ctx.fill();
+            }
+            if (item.strokeColor && item.strokeWidthPt > 0) {
+              ctx.strokeStyle = item.strokeColor;
+              ctx.lineWidth = Math.max(1, item.strokeWidthPt * ptToPx);
+              ctx.stroke();
+            }
+
+            // Text layout & Thai-aware wrapping
+            if (item.paras && item.paras.length) {
+              const padL = (item.insets?.l || 0.006) * w;
+              const padR = (item.insets?.r || 0.006) * w;
+              const padT = (item.insets?.t || 0.005) * h;
+              const padB = (item.insets?.b || 0.005) * h;
+              const boxW = Math.max(20, iw - padL - padR);
+              const boxH = Math.max(16, ih - padT - padB);
+
+              const buildWrappedLines = (scaleFactor) => {
+                const lines = [];
+                for (const p of item.paras) {
+                  let curRuns = [];
+                  let curW = 0;
+                  let curMaxH = Math.max(8, (p.maxPt || 18) * ptToPx * scaleFactor);
+                  const flushLine = () => {
+                    lines.push({ align: p.align, runs: curRuns, width: curW, height: curMaxH * 1.24 });
+                    curRuns = []; curW = 0;
+                    curMaxH = Math.max(8, (p.maxPt || 18) * ptToPx * scaleFactor);
+                  };
+                  for (const r of p.runs) {
+                    if (r.br) { flushLine(); continue; }
+                    const px = Math.max(7, (r.fontSize || 18) * ptToPx * scaleFactor);
+                    const fontStr = `${r.italic ? 'italic ' : ''}${r.bold ? '700 ' : '400 '}${px}px 'Noto Sans Thai','Inter',sans-serif`;
+                    ctx.font = fontStr;
+                    const tokens = segmentTextTokens(r.text);
+                    for (const tok of tokens) {
+                      const tw = ctx.measureText(tok).width;
+                      if (curW + tw > boxW && curRuns.length > 0) {
+                        flushLine();
+                        if (!tok.trim()) continue;
+                      }
+                      if (tw > boxW && tok.length > 1) {
+                        for (const ch of Array.from(tok)) {
+                          const cw = ctx.measureText(ch).width;
+                          if (curW + cw > boxW && curRuns.length > 0) flushLine();
+                          curRuns.push({ text: ch, font: fontStr, color: r.color, width: cw, px });
+                          curW += cw;
+                          if (px > curMaxH) curMaxH = px;
+                        }
+                      } else {
+                        curRuns.push({ text: tok, font: fontStr, color: r.color, width: tw, px });
+                        curW += tw;
+                        if (px > curMaxH) curMaxH = px;
+                      }
+                    }
+                  }
+                  if (curRuns.length) flushLine();
+                }
+                return lines;
+              };
+
+              let scaleFactor = 1;
+              let lines = buildWrappedLines(scaleFactor);
+              let totalH = lines.reduce((acc, ln) => acc + ln.height, 0);
+              if (totalH > boxH * 1.08 && boxH > 24) {
+                scaleFactor = clamp(Math.sqrt(boxH / totalH), 0.52, 0.96);
+                lines = buildWrappedLines(scaleFactor);
+                totalH = lines.reduce((acc, ln) => acc + ln.height, 0);
+              }
+
+              let startY = iy + padT;
+              if (item.vAlign === 'ctr') startY = iy + padT + Math.max(0, (boxH - totalH) / 2);
+              else if (item.vAlign === 'b') startY = iy + padT + Math.max(0, boxH - totalH);
+
+              ctx.textBaseline = 'top';
+              let curY = startY;
+              for (const ln of lines) {
+                let curX = ix + padL;
+                if (ln.align === 'ctr') curX = ix + padL + Math.max(0, (boxW - ln.width) / 2);
+                else if (ln.align === 'r') curX = ix + padL + Math.max(0, boxW - ln.width);
+                for (const seg of ln.runs) {
+                  ctx.font = seg.font;
+                  ctx.fillStyle = seg.color || '#111318';
+                  ctx.fillText(seg.text, curX, curY);
+                  curX += seg.width;
+                }
+                curY += ln.height;
               }
             }
           }
+          ctx.restore();
         }
         return c;
       }
@@ -2418,31 +2908,57 @@
 
         const box = $('deckListBox');
         if (!box) return;
+        const q = state.searchQuery.trim().toLowerCase();
+        const filteredDecks = q ? decks.filter((d) => d.name.toLowerCase().includes(q)) : decks;
+
         if (!decks.length) {
           box.innerHTML = '<div class="empty-hint">ยังไม่มีไฟล์ในคลัง</div>';
           return;
         }
+        if (!filteredDecks.length) {
+          box.innerHTML = '<div class="empty-hint">ไม่พบไฟล์ที่ตรงกับคำค้นหา</div>';
+          return;
+        }
+
+        const ids = getScreenIds();
         box.innerHTML = '';
-        decks.forEach((d) => {
+        filteredDecks.forEach((d) => {
           const item = document.createElement('div');
           item.className = 'deck-item';
+          const assignBtnsHtml = ids.map((sid) => {
+            const isOn = state.screens[sid]?.deckId === d.id;
+            return `<button class="deck-assign-btn${isOn ? ' is-on' : ''}" data-sid="${sid}" type="button" title="ส่งไฟล์นี้เข้าจอ ${sid}">จอ ${sid}</button>`;
+          }).join('');
+
           item.innerHTML = `
-            <div class="deck-meta">
-              <div class="deck-name">${escapeHtml(d.name)}</div>
-              <div class="deck-sub">${d.type.toUpperCase()} · ${d.numPages} หน้า</div>
+            <div class="deck-item-top">
+              <div class="deck-meta">
+                <div class="deck-name" title="${escapeHtml(d.name)}">${escapeHtml(d.name)}</div>
+                <div class="deck-sub">${d.type.toUpperCase()} · ${d.numPages} หน้า</div>
+              </div>
+              <button class="btn btn-icon-xs btn-del-deck" type="button" title="ลบไฟล์">✕</button>
             </div>
-            <button class="btn btn-icon-xs" type="button" title="ลบไฟล์">✕</button>
+            <div class="deck-assign-row">${assignBtnsHtml}</div>
           `;
-          item.addEventListener('click', () => {
-            const s = state.screens[state.activeTarget];
-            s.deckId = d.id; s.page = 1; s.zoom = 1; s.panX = 0; s.panY = 0; s.strokes = [];
-            state.leftFilter = 'all';
-            updateLeftFilterUI();
-            renderDeckControls();
-            renderThumbnails(true);
-            syncAllScreens();
+
+          item.querySelectorAll('.deck-assign-btn').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const sid = btn.dataset.sid;
+              const s = state.screens[sid];
+              if (!s) return;
+              s.deckId = d.id; s.page = 1; s.zoom = 1; s.panX = 0; s.panY = 0; s.strokes = [];
+              state.activeTarget = sid;
+              state.leftFilter = 'slides';
+              updateLeftFilterUI();
+              renderDeckControls();
+              renderThumbnails(true);
+              syncAllScreens();
+              toast(`ส่ง ${d.name} ไปยังจอ ${sid} แล้ว`);
+            });
           });
-          item.querySelector('button').addEventListener('click', (e) => {
+
+          item.querySelector('.btn-del-deck').addEventListener('click', (e) => {
             e.stopPropagation();
             state.decks.delete(d.id);
             getScreenIds().forEach((sid) => {
@@ -2459,6 +2975,25 @@
         });
       }
 
+      function renderLeftScreenStrip() {
+        const strip = $('leftScreenStrip');
+        if (!strip) return;
+        const ids = getScreenIds();
+        strip.innerHTML = ids.map((sid) => {
+          const isAct = state.activeTarget === sid;
+          return `<button class="left-scr-btn${isAct ? ' is-active' : ''}" data-sid="${sid}" type="button">จอ ${sid}</button>`;
+        }).join('');
+        strip.querySelectorAll('.left-scr-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeTarget = btn.dataset.sid;
+            updateTargetUI();
+            loadNoteForActive();
+            renderLeftScreenStrip();
+            renderThumbnails(true);
+          });
+        });
+      }
+
       function updateLeftFilterUI() {
         document.querySelectorAll('.pill-btn').forEach((btn) => {
           btn.classList.toggle('is-active', btn.dataset.filter === state.leftFilter);
@@ -2466,16 +3001,23 @@
         const isLib = state.leftFilter === 'library';
         $('thumbListBox').classList.toggle('hidden', isLib);
         $('deckListBox').classList.toggle('hidden', !isLib);
+        $('leftScreenStrip')?.classList.toggle('hidden', isLib);
+        $('searchSlideInput').placeholder = isLib ? 'ค้นหาชื่อไฟล์ในคลัง...' : 'ค้นหาเลขหน้า / ข้อความ...';
+        if (isLib) renderDeckControls();
       }
 
-      function renderThumbnails() {
+      function renderThumbnails(shouldAutoScroll = false) {
+        renderLeftScreenStrip();
         const box = $('thumbListBox');
         const activeS = state.screens[state.activeTarget];
         const deck = activeS ? state.decks.get(activeS.deckId) : null;
         if ($('allPagesCount')) $('allPagesCount').textContent = deck ? String(deck.numPages) : '0';
 
         if (!deck) {
-          box.innerHTML = '<div class="empty-hint">นำเข้าไฟล์ PDF, PPTX, วิดีโอ หรือรูปภาพ เพื่อเริ่มใช้งาน</div>';
+          const hasAnyDeck = state.decks.size > 0;
+          box.innerHTML = hasAnyDeck
+            ? '<div class="empty-hint">จอ ' + state.activeTarget + ' ยังไม่ได้เลือกไฟล์ — ไปที่แท็บ <b>คลังไฟล์</b> เพื่อส่งไฟล์เข้าจอนี้</div>'
+            : '<div class="empty-hint">นำเข้าไฟล์ PDF, PPTX, วิดีโอ หรือรูปภาพ เพื่อเริ่มใช้งาน</div>';
           return;
         }
 
@@ -2483,8 +3025,6 @@
         const pages = [];
         const ids = getScreenIds();
         for (let i = 1; i <= deck.numPages; i++) {
-          const activeOn = ids.filter((sid) => state.screens[sid].deckId === deck.id && state.screens[sid].page === i);
-          if (state.leftFilter === 'active' && !activeOn.length) continue;
           const txt = (deck.pageTexts.get(i) || '').toLowerCase();
           if (q && !String(i).includes(q) && !txt.includes(q)) continue;
           pages.push(i);
@@ -2496,12 +3036,14 @@
         }
 
         box.innerHTML = '';
+        let currentCardEl = null;
         pages.forEach((i) => {
           const activeOn = ids.filter((sid) => state.screens[sid].deckId === deck.id && state.screens[sid].page === i);
           const isCur = activeS.page === i;
 
           const card = document.createElement('div');
           card.className = 'thumb-card' + (isCur ? ' is-current' : '');
+          if (isCur) currentCardEl = card;
           const titleTxt = deck.pageTexts.get(i) || `สไลด์หน้า ${i}`;
           const padNum = String(i).padStart(2, '0');
           const padTot = String(deck.numPages).padStart(2, '0');
@@ -2537,7 +3079,7 @@
             if (curS.pinned) { toast(`จอ ${curSid} ถูกล็อคอยู่`); return; }
             curS.page = i; curS.zoom = 1; curS.panX = 0; curS.panY = 0; curS.strokes = [];
             syncAllScreens();
-            renderThumbnails();
+            renderThumbnails(false);
           });
 
           box.appendChild(card);
@@ -2548,18 +3090,9 @@
             c.getContext('2d').drawImage(src, 0, 0);
           });
         });
-      }
 
-      // ===== Navigation, UI Sync & Notes =====
-      function stepScreen(sid, delta) {
-        const s = state.screens[sid];
-        if (!s || s.pinned) return;
-        const deck = state.decks.get(s.deckId);
-        if (!deck) return;
-        const next = clamp(s.page + delta, 1, deck.numPages);
-        if (next !== s.page) {
-          s.page = next;
-          s.zoom = 1; s.panX = 0; s.panY = 0; s.strokes = [];
+        if (shouldAutoScroll && currentCardEl) {
+          requestAnimationFrame(() => currentCardEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
         }
       }
 
@@ -3265,14 +3798,23 @@
 
         $('searchSlideInput').addEventListener('input', (e) => {
           state.searchQuery = e.target.value;
-          renderThumbnails();
+          $('btnClearSearch')?.classList.toggle('hidden', !state.searchQuery);
+          if (state.leftFilter === 'library') renderDeckControls();
+          else renderThumbnails(false);
+        });
+        $('btnClearSearch')?.addEventListener('click', () => {
+          state.searchQuery = '';
+          $('searchSlideInput').value = '';
+          $('btnClearSearch').classList.add('hidden');
+          if (state.leftFilter === 'library') renderDeckControls();
+          else renderThumbnails(true);
         });
 
         document.querySelectorAll('.pill-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.leftFilter = btn.dataset.filter;
             updateLeftFilterUI();
-            if (state.leftFilter !== 'library') renderThumbnails();
+            if (state.leftFilter !== 'library') renderThumbnails(true);
           });
         });
 
@@ -3349,6 +3891,7 @@
         });
 
         $('btnTestRemote').addEventListener('click', () => {
+          closeSettingsModal();
           state.remoteTestLocal = true;
           $('rmConnStatus').textContent = 'โหมดทดสอบ';
           $('remoteApp').classList.remove('hidden');

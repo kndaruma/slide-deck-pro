@@ -3322,8 +3322,24 @@
           setTimeout(() => drainProjectorRender(sid, false), 60);
         });
 
-        doc.getElementById('hudPrev').addEventListener('click', () => navigate(sid, -1));
-        doc.getElementById('hudNext').addEventListener('click', () => navigate(sid, 1));
+        const stepFromProjector = (delta) => {
+          wakeHud();
+          if (s.pinned) {
+            toast(`จอ ${sid} ถูกล็อคอยู่`);
+            return;
+          }
+          state.activeTarget = sid;
+          navigate(state.syncAB ? 'BOTH' : sid, delta);
+        };
+
+        doc.getElementById('hudPrev').addEventListener('click', (e) => {
+          e.stopPropagation();
+          stepFromProjector(-1);
+        });
+        doc.getElementById('hudNext').addEventListener('click', (e) => {
+          e.stopPropagation();
+          stepFromProjector(1);
+        });
         doc.getElementById('hudZoomOut').addEventListener('click', () => setScreenZoom(sid, s.zoom - 0.25));
         doc.getElementById('hudZoomIn').addEventListener('click', () => setScreenZoom(sid, s.zoom + 0.25));
         doc.getElementById('hudZoom').addEventListener('click', () => setScreenZoom(sid, 1));
@@ -3377,9 +3393,9 @@
 
         win.addEventListener('keydown', (e) => {
           if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
-            e.preventDefault(); navigate(sid, 1);
+            e.preventDefault(); stepFromProjector(1);
           } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-            e.preventDefault(); navigate(sid, -1);
+            e.preventDefault(); stepFromProjector(-1);
           } else if (e.key === '+' || e.key === '=') {
             setScreenZoom(sid, s.zoom + 0.25);
           } else if (e.key === '-') {

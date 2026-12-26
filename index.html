@@ -458,6 +458,11 @@
       align-items: center; justify-content: center; gap: 6px;
       color: #8b95a5; font-size: 12px; pointer-events: none;
     }
+    .screen-projected-blackout {
+      position: absolute; inset: 0; z-index: 19; background: #090b0f;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      color: #94a3b8; font-size: 12px; font-weight: 600; pointer-events: none;
+    }
 
     /* Video Controls Overlay */
     .video-controls {
@@ -1576,22 +1581,25 @@
                 <div id="empty${sid}" class="screen-empty">
                   <span>จอ ${sid} ยังไม่มีสไลด์</span>
                 </div>
+                <div id="blackout${sid}" class="screen-projected-blackout hidden">
+                  <span>กำลังฉายบนจอแยก ${sid}</span>
+                </div>
                 <div id="videoCtrl${sid}" class="video-controls hidden">
-                  <button id="vidPlay${sid}" class="video-ctrl-btn" type="button" title="เล่น/หยุด">${ICONS.play}</button>
-                  <input id="vidScrub${sid}" class="video-scrubber" type="range" min="0" max="100" value="0" step="0.1" />
+                  <button id="vidPlay${sid}" class="video-ctrl-btn" type="button" title="เล่น / หยุด">${ICONS.play}</button>
+                  <input id="vidScrub${sid}" class="video-scrubber" type="range" min="0" max="100" value="0" />
                   <span id="vidTime${sid}" class="tabular">00:00 / 00:00</span>
-                  <button id="vidMute${sid}" class="video-ctrl-btn" type="button" title="ปิดเสียง">🔇</button>
-                  <button id="vidLoop${sid}" class="video-ctrl-btn is-on" type="button" title="เล่นวนซ้ำ">↻</button>
+                  <button id="vidMute${sid}" class="video-ctrl-btn" type="button" title="ปิด/เปิดเสียง">♪</button>
+                  <button id="vidLoop${sid}" class="video-ctrl-btn is-on" type="button" title="เล่นซ้ำ">↻</button>
                 </div>
               </div>
 
               <div class="screen-foot">
-                <button id="btnLock${sid}" class="btn btn-icon-sm" type="button" title="ล็อค / ปลดล็อคจอ ${sid}">${ICONS.unlock}</button>
+                <button id="btnLock${sid}" class="btn btn-icon-sm" type="button" title="ล็อคสไลด์จอ ${sid}">${ICONS.unlock}</button>
                 <div class="zoom-group">
                   <button id="zoomOut${sid}" class="btn btn-icon-xs" type="button" title="ย่อ">−</button>
                   <input id="zoomSlider${sid}" class="zoom-slider" type="range" min="100" max="400" step="5" value="100" />
-                  <span id="zoomLabel${sid}" class="zoom-label tabular" title="คลิกเพื่อรีเซ็ตซูม 100%">100%</span>
                   <button id="zoomIn${sid}" class="btn btn-icon-xs" type="button" title="ขยาย">+</button>
+                  <span id="zoomLabel${sid}" class="zoom-label tabular" title="คลิกเพื่อรีเซ็ตซูม">100%</span>
                 </div>
               </div>
             </article>
@@ -1658,6 +1666,102 @@
         ids.forEach((sid) => bindScreenInteractions(sid));
         renderDeckControls();
         syncAllScreens();
+      }
+
+      function isProjectorOpen(sid) {
+        const s = state.screens[sid];
+        return !!(s && s.detached && s.projWin && !s.projWin.closed);
+      }
+
+      async function drainStudioRender(sid, fastSyncOnly = false) {
+        const s = state.screens[sid];
+        if (!s) return;
+        const canvas = $(`canvas${sid}`);
+        const overlay = $(`overlay${sid}`);
+        const emptyEl = $(`empty${sid}`);
+        const blackoutEl = $(`blackout${sid}`);
+        const mediaEl = $(`mediaLayer${sid}`);
+        if (!canvas || !overlay) return;
+
+        // When detached projector is open, blackout Studio preview to save GPU/render load
+        if (isProjectorOpen(sid)) {
+          blackoutEl?.classList.remove('hidden');
+          emptyEl?.classList.add('hidden');
+          if (mediaEl) {
+            mediaEl.classList.add('hidden');
+            mediaEl.innerHTML = '';
+            mediaEl.dataset.mediaKey = '';
+          }
+          $(`videoCtrl${sid}`)?.classList.add('hidden');
+          const ctx = canvas.getContext('2d');
+          ctx?.clearRect(0, 0, canvas.width, canvas.height);
+          overlay.getContext('2d')?.clearRect(0, 0, overlay.width, overlay.height);
+          return;
+        }
+        blackoutEl?.classList.add('hidden');
+
+        const deck = state.decks.get(s.deckId);
+        if (!deck) {
+          emptyEl?.classList.remove('hidden');
+          drawCanvasWithTransform(canvas, null, 1, 0, 0);
+          drawStrokesOverlay(overlay, []);
+          updateMediaLayer(mediaEl, null, 1, s, false);
+          return;
+        }
+        emptyEl?.classList.add('hidden');
+        drawStrokesOverlay(overlay, s.strokes);
+        updateMediaLayer(mediaEl, deck, s.page, s, false);
+
+        // Fast synchronous redraw from cache for 60 FPS Pan & Zoom
+        if (fastSyncOnly && s.lastSrcCanvas) {
+          drawCanvasWithTransform(canvas, s.lastSrcCanvas, s.zoom, s.panX, s.panY);
+          return;
+        }
+
+        const gen = ++s.studioGen;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.max(400, Math.round(rect.width * dpr * Math.min(s.zoom, 2)));
+        const srcCanvas = await getRenderedPageCanvas(deck, s.page, targetW);
+        if (gen !== s.studioGen) return;
+        s.lastSrcCanvas = srcCanvas;
+        drawCanvasWithTransform(canvas, srcCanvas, s.zoom, s.panX, s.panY);
+        updateStatusBar();
+      }
+
+      async function drainProjectorRender(sid, fastSyncOnly = false) {
+        const s = state.screens[sid];
+        if (!isProjectorOpen(sid)) return;
+        const doc = s.projWin.document;
+        const canvas = doc.getElementById('projCanvas');
+        const overlay = doc.getElementById('projOverlay');
+        const mediaEl = doc.getElementById('projMedia');
+        if (!canvas || !overlay) return;
+
+        updateProjectorHud(sid);
+        const deck = state.decks.get(s.deckId);
+        if (!deck) {
+          drawCanvasWithTransform(canvas, null, 1, 0, 0);
+          drawStrokesOverlay(overlay, []);
+          updateMediaLayer(mediaEl, null, 1, s, true);
+          return;
+        }
+        drawStrokesOverlay(overlay, s.strokes);
+        updateMediaLayer(mediaEl, deck, s.page, s, true);
+
+        if (fastSyncOnly && s.projSrcCanvas) {
+          drawCanvasWithTransform(canvas, s.projSrcCanvas, s.zoom, s.panX, s.panY);
+          return;
+        }
+
+        const gen = ++s.projGen;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(s.projWin.devicePixelRatio || window.devicePixelRatio || 1, 2);
+        const targetW = Math.max(1280, Math.round(rect.width * dpr * Math.min(s.zoom, 2.5)));
+        const srcCanvas = await getRenderedPageCanvas(deck, s.page, targetW);
+        if (gen !== s.projGen) return;
+        s.projSrcCanvas = srcCanvas;
+        drawCanvasWithTransform(canvas, srcCanvas, s.zoom, s.panX, s.panY);
       }
 
       function bindScreenInteractions(sid) {
@@ -3191,7 +3295,7 @@
         if ($('stCacheText')) $('stCacheText').textContent = `Cache: ${pdfPageCache.size + state.previewCache.size}`;
 
         const ids = getScreenIds();
-        const openProj = ids.filter((id) => state.screens[id].detached && state.screens[id].projWin && !state.screens[id].projWin.closed).length;
+        const openProj = ids.filter((id) => isProjectorOpen(id)).length;
         if ($('stProjText')) $('stProjText').textContent = `Projector: ${openProj}`;
         if ($('stPagesText')) {
           $('stPagesText').textContent = ids.map((id) => {
@@ -3234,7 +3338,7 @@
       function openProjectorWindow(sid) {
         const s = state.screens[sid];
         if (!s) return;
-        if (s.projWin && !s.projWin.closed) {
+        if (isProjectorOpen(sid)) {
           s.projWin.focus();
           return;
         }
@@ -3243,11 +3347,14 @@
           toast('เบราว์เซอร์บล็อกหน้าต่างป๊อปอัป กรุณาอนุญาต Pop-up');
           return;
         }
-        const styleClose = '</sty' + 'le>';
-        win.document.open();
-        win.document.write(
-          '<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8" /><title>Projector จอ ' + sid + '</title>' +
-          '<style>' +
+        // Use safe DOM construction so event listeners & scripts always run reliably across browsers
+        const doc = win.document;
+        doc.open();
+        doc.write('<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8" /><title>Projector จอ ' + sid + '</title></head><body></body></html>');
+        doc.close();
+
+        const styleEl = doc.createElement('style');
+        styleEl.textContent =
           '*{box-sizing:border-box;margin:0;padding:0;}' +
           'html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:Inter,-apple-system,sans-serif;user-select:none;}' +
           '#projStage{position:relative;width:100%;height:100%;overflow:hidden;touch-action:none;}' +
@@ -3262,8 +3369,10 @@
           '.hud-div{width:1px;height:18px;background:rgba(255,255,255,0.18);margin:0 2px;}' +
           '.hud-btn{height:30px;min-width:30px;padding:0 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:#fff;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:background .14s;}' +
           '.hud-btn:hover{background:rgba(255,255,255,0.22);}' +
-          '.hud-val{font-size:12px;font-weight:700;min-width:44px;text-align:center;font-variant-numeric:tabular-nums;}' +
-          styleClose + '</head><body>' +
+          '.hud-val{font-size:12px;font-weight:700;min-width:44px;text-align:center;font-variant-numeric:tabular-nums;}';
+        doc.head.appendChild(styleEl);
+
+        doc.body.innerHTML =
           '<div id="projStage">' +
             '<canvas id="projCanvas"></canvas>' +
             '<div id="projMedia"></div>' +
@@ -3284,16 +3393,13 @@
             '<div class="hud-div"></div>' +
             '<button id="hudFs" class="hud-btn" type="button" title="เต็มหน้าจอ (F)">⛶ Fullscreen</button>' +
             '<button id="hudClose" class="hud-btn" type="button" title="ปิดหน้าต่างโปรเจกเตอร์">✕</button>' +
-          '</div>' +
-          '</body></html>'
-        );
-        win.document.close();
+          '</div>';
 
         s.projWin = win;
         s.detached = true;
+        s.projSrcCanvas = null;
 
         // Bind Projector HUD, Fullscreen, Wheel Zoom, Drag Pan & Keyboard
-        const doc = win.document;
         const stage = doc.getElementById('projStage');
         const hud = doc.getElementById('projHud');
         const fsBtn = doc.getElementById('hudFs');
@@ -3379,7 +3485,6 @@
           s.panX = opx + (e.clientX - sx) / rect.width;
           s.panY = opy + (e.clientY - sy) / rect.height;
           clampPan(s);
-          drainStudioRender(sid, true);
           drainProjectorRender(sid, true);
         });
         const endDrag = (e) => {
@@ -3408,12 +3513,19 @@
         });
 
         win.addEventListener('resize', () => drainProjectorRender(sid, false));
-        win.addEventListener('beforeunload', () => {
+        const cleanupProjector = () => {
+          if (!s.detached && !s.projWin) return;
           s.detached = false;
           s.projWin = null;
           s.projSrcCanvas = null;
+          drainStudioRender(sid, false);
           updateStatusBar();
-        });
+        };
+        win.addEventListener('pagehide', cleanupProjector);
+        win.addEventListener('beforeunload', cleanupProjector);
+
+        // Immediately blackout Studio preview for this screen and render Projector
+        drainStudioRender(sid, true);
         setTimeout(() => {
           drainProjectorRender(sid, false);
           updateStatusBar();
@@ -3426,6 +3538,8 @@
           if (s.projWin && !s.projWin.closed) s.projWin.close();
           s.detached = false;
           s.projWin = null;
+          s.projSrcCanvas = null;
+          drainStudioRender(sid, false);
         });
         updateStatusBar();
         toast('ปิดหน้าต่าง Projector ทั้งหมดแล้ว');

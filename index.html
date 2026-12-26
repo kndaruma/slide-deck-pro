@@ -577,13 +577,22 @@
       // ===== Vector PDF Renderer (offscreen canvas always created on main window.document) =====
       function blitCanvasToTarget(srcCanvas, dstCanvas) {
         const dstCtx = dstCanvas.getContext('2d', { alpha: false });
+        if (!dstCtx) return;
         dstCtx.setTransform(1, 0, 0, 1, 0, 0);
         dstCtx.imageSmoothingEnabled = false;
         try {
-          dstCtx.drawImage(srcCanvas, 0, 0, srcCanvas.width, srcCanvas.height, 0, 0, dstCanvas.width, dstCanvas.height);
-        } catch (_) {
-          const imgData = srcCanvas.getContext('2d').getImageData(0, 0, srcCanvas.width, srcCanvas.height);
-          dstCtx.putImageData(imgData, 0, 0);
+          if (dstCanvas.ownerDocument !== srcCanvas.ownerDocument) {
+            const srcCtx = srcCanvas.getContext('2d', { alpha: false });
+            const imgData = srcCtx.getImageData(0, 0, srcCanvas.width, srcCanvas.height);
+            dstCtx.putImageData(imgData, 0, 0);
+          } else {
+            dstCtx.drawImage(srcCanvas, 0, 0, srcCanvas.width, srcCanvas.height, 0, 0, dstCanvas.width, dstCanvas.height);
+          }
+        } catch (err) {
+          console.warn('Cross-window blit fallback:', err);
+          try {
+            dstCtx.drawImage(srcCanvas, 0, 0, srcCanvas.width, srcCanvas.height, 0, 0, dstCanvas.width, dstCanvas.height);
+          } catch (_) {}
         }
       }
 
@@ -1162,12 +1171,16 @@
 
       function scheduleProjectorSettlingRenders(sid) {
         const s = state.screens[sid];
-        scheduleProjectorRender(sid, false, 100);
+        s.projLastKey = ''; // บังคับให้เรนเดอร์ใหม่เมื่อขนาดจอเปลี่ยน
+        scheduleProjectorRender(sid, false, 120);
         if (s.projSettleTimer) clearTimeout(s.projSettleTimer);
         s.projSettleTimer = setTimeout(() => {
           s.projSettleTimer = null;
-          if (s.detached) scheduleProjectorRender(sid, true, 0);
-        }, 420);
+          if (s.detached) {
+            s.projLastKey = '';
+            drainProjectorRender(sid, true);
+          }
+        }, 500);
       }
 
       function scheduleProjectorRender(sid, immediate = false, delayMs = 120) {
@@ -1198,9 +1211,13 @@
         const n = getProjectorNodes(sid);
         if (!n) return;
         const rect = n.pane.getBoundingClientRect();
-        const vw = Math.round(rect.width || n.win.innerWidth || 0);
-        const vh = Math.round(rect.height || n.win.innerHeight || 0);
-        if (vw <= 2 || vh <= 2) return;
+        const vw = Math.round(rect.width > 2 ? rect.width : (n.win.innerWidth || 0));
+        const vh = Math.round(rect.height > 2 ? rect.height : (n.win.innerHeight || 0));
+        if (vw <= 2 || vh <= 2) {
+          if (s.projSettleTimer) clearTimeout(s.projSettleTimer);
+          s.projSettleTimer = setTimeout(() => drainProjectorRender(sid, true), 250);
+          return;
+        }
 
         const dpr = computeEffectiveDpr(n.win, vw, vh);
         const d = state.decks.get(s.deckId);

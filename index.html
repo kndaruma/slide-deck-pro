@@ -3106,6 +3106,20 @@
         renderThumbnails();
       }
 
+      function stepScreen(sid, delta) {
+        const s = state.screens[sid];
+        if (!s || s.pinned) return;
+        const deck = state.decks.get(s.deckId);
+        if (!deck || !deck.numPages) return;
+        const nextPage = clamp((s.page || 1) + delta, 1, deck.numPages);
+        if (nextPage === s.page) return;
+        s.page = nextPage;
+        s.zoom = 1;
+        s.panX = 0;
+        s.panY = 0;
+        s.strokes = [];
+      }
+
       function updateTargetUI() {
         getScreenIds().forEach((sid) => {
           $(`screenCard${sid}`)?.classList.toggle('is-target', state.activeTarget === sid);

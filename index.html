@@ -19,7 +19,7 @@
       --surface: #f6f7f8;
       --surface-2: #eceff2;
       --paper: #fcfcfb;
-      --stage-bg: #d9dde2;
+      --stage-bg: #111316;
       --ink: #111316;
       --muted: #555c68;
       --border: rgba(24, 26, 31, 0.12);
@@ -30,7 +30,7 @@
       --warn: #8a5a00;
       --warn-bg: rgba(138, 90, 0, 0.13);
       --danger: #a62626;
-      --danger-bg: rgba(166, 38, 38, 0.10);
+      --danger-bg: rgba(166, 38, 38, 0.11);
       --radius: 10px;
       --font: 'Inter', 'Noto Sans Thai', 'Sarabun', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Thonburi', 'Leelawadee UI', 'Tahoma', sans-serif;
     }
@@ -40,23 +40,20 @@
     .tabular { font-variant-numeric: tabular-nums; }
     button, select, input, textarea { font-family: inherit; }
 
-    /* Shared Buttons & Pills */
+    /* Shared Controls */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       height: 32px; padding: 0 11px; border-radius: 8px;
       border: 1px solid var(--border-strong); background: var(--paper); color: var(--ink);
       font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
-      transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+      transition: background 0.12s, border-color 0.12s;
     }
     .btn:hover { background: var(--surface-2); }
     .btn:active { transform: translateY(0.5px); }
-    .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
     .btn-sm { height: 28px; padding: 0 9px; font-size: 12px; border-radius: 7px; }
     .btn-icon { width: 28px; padding: 0; }
     .btn-dark { background: var(--accent); color: #fff; border-color: var(--accent); }
     .btn-dark:hover { background: var(--accent-hover); }
-    .btn-danger { color: var(--danger); border-color: transparent; background: transparent; }
-    .btn-danger:hover { background: var(--danger-bg); }
     .btn-warn.is-active { background: var(--warn-bg); color: var(--warn); border-color: rgba(138, 90, 0, 0.45); }
     .btn-laser.is-active { background: var(--danger-bg); color: var(--danger); border-color: rgba(166, 38, 38, 0.45); }
     .btn.is-active:not(.btn-warn):not(.btn-laser) { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -108,12 +105,15 @@
     }
     .deck-del:hover { background: var(--danger-bg); color: var(--danger); }
 
-    /* Center Stage */
-    .studio-center { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 10px 12px; gap: 8px; }
-    .stage-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .preview-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    /* Center Stage: Preview locked to slide aspect ratio so Notes fills remaining space */
+    .studio-center { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 10px 12px; gap: 8px; overflow: hidden; }
+    .stage-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+    .preview-grid {
+      flex: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px; align-items: start;
+    }
     .screen-card {
-      display: flex; flex-direction: column; min-width: 0; min-height: 0;
+      display: flex; flex-direction: column; min-width: 0;
       background: var(--paper); border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden;
     }
     .screen-card.is-target { border-color: var(--accent); }
@@ -133,16 +133,21 @@
       border: 1px solid var(--border-strong); background: var(--paper); color: var(--ink); font-size: 12px;
     }
     .screen-viewport {
-      position: relative; flex: 1; min-height: 120px; background: var(--stage-bg);
-      overflow: hidden; user-select: none; touch-action: none;
+      position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 46vh;
+      flex: 0 0 auto; background: var(--stage-bg); overflow: hidden;
+      user-select: none; touch-action: none; cursor: default;
     }
+    .screen-viewport.can-pan { cursor: grab; }
     .screen-viewport.is-panning { cursor: grabbing; }
-    .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .stage-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+      transform-origin: 0 0; will-change: transform;
+    }
     .stage-overlay { pointer-events: none; z-index: 3; }
     .vp-empty, .vp-black {
       position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 6px; padding: 14px; text-align: center;
-      font-size: 12.5px; color: var(--muted);
+      font-size: 12.5px; color: #cbd5e1;
     }
     .vp-black { background: #000; color: #e5e7eb; display: none; }
     .screen-card.is-detached .vp-black { display: flex; }
@@ -154,7 +159,7 @@
     }
     .hud-pill {
       padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
-      background: rgba(17, 19, 22, 0.78); color: #fff;
+      background: rgba(17, 19, 22, 0.8); color: #fff;
     }
     .hud-pill-frozen { background: #b45309; }
     .laser-dot {
@@ -164,23 +169,23 @@
     }
     .foot-filename { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
 
-    /* Master Controls & Notes */
+    /* Master Controls & Expanded Notes Box */
     .master-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
       padding: 7px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     }
     .master-page { font-size: 12px; font-weight: 700; min-width: 42px; text-align: center; }
     .notes-box {
-      height: 126px; flex-shrink: 0; display: flex; flex-direction: column;
+      flex: 1 1 0; min-height: 150px; display: flex; flex-direction: column;
       background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
     }
     .notes-head {
-      display: flex; align-items: center; justify-content: space-between; padding: 5px 10px;
-      background: var(--surface); border-bottom: 1px solid var(--border); font-size: 11.5px; font-weight: 700;
+      flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 6px 12px;
+      background: var(--surface); border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 700;
     }
     .notes-area {
       flex: 1; width: 100%; border: none; outline: none; resize: none;
-      padding: 8px 10px; font-size: 14px; line-height: 1.5; background: var(--paper); color: var(--ink);
+      padding: 10px 12px; font-size: 15px; line-height: 1.55; background: var(--paper); color: var(--ink);
     }
 
     /* Right Sidebar QR */
@@ -215,20 +220,24 @@
     .rm-brand { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .rm-topbar .btn, .rm-quickbar .btn { background: #262a33; color: #f3f4f6; border-color: rgba(255,255,255,0.16); }
     .rm-topbar .pill { background: #262a33; color: #d1d5db; border-color: rgba(255,255,255,0.14); }
+    .btn-rm-disc { background: rgba(185, 28, 28, 0.25) !important; color: #fca5a5 !important; border-color: rgba(239, 68, 68, 0.45) !important; }
+    .btn-rm-disc:hover { background: rgba(185, 28, 28, 0.42) !important; }
     .rm-quickbar .btn.is-active:not(.btn-warn):not(.btn-laser) { background: #f3f4f6; color: #111316; border-color: #f3f4f6; }
     .rm-quickbar .btn-warn.is-active { background: #b45309; color: #fff; border-color: #d97706; }
     .rm-quickbar .btn-laser.is-active { background: #b91c1c; color: #fff; border-color: #dc2626; }
-    .rm-panes {
-      flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px; overflow-y: auto;
-    }
-    .rm-row { flex: 1; min-height: 150px; display: flex; flex-direction: column; gap: 5px; }
+    .rm-panes { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 4px; }
+    .rm-row { display: flex; flex-direction: column; gap: 5px; }
     .rm-preview {
-      position: relative; flex: 1; min-height: 110px; background: #000;
-      border-radius: 10px; border: 2px solid rgba(255,255,255,0.14); overflow: hidden;
-      display: grid; place-items: center; touch-action: none !important; user-select: none;
+      position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 26dvh;
+      background: #000; border-radius: 10px; border: 2px solid rgba(255,255,255,0.14);
+      overflow: hidden; display: grid; place-items: center; touch-action: none !important; user-select: none;
     }
     .rm-preview.target { border-color: #60a5fa; }
-    .rm-preview img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; transform-origin: center center; }
+    .rm-preview img {
+      width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+      transform-origin: center center; will-change: transform;
+    }
+    .rm-preview img.is-settling { transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
     .rm-empty { font-size: 12px; color: #9ca3af; }
     .rm-chip-tl, .rm-chip-bl {
       position: absolute; z-index: 4; display: flex; gap: 4px; pointer-events: none;
@@ -246,19 +255,19 @@
       border-radius: 999px; border: 1px solid rgba(255,255,255,0.28);
       background: rgba(0,0,0,0.78); color: #fff; font-size: 11px; font-weight: 700; cursor: pointer;
     }
-    .rm-step-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; height: 42px; flex-shrink: 0; }
+    .rm-step-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; height: 38px; flex-shrink: 0; }
     .rm-step-btn {
       border-radius: 9px; border: 1px solid rgba(255,255,255,0.16);
-      background: #232730; color: #fff; font-size: 14px; font-weight: 700;
+      background: #232730; color: #fff; font-size: 13.5px; font-weight: 700;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
     }
     .rm-step-btn:active { background: #374151; }
     .rm-notes {
-      height: 112px; flex-shrink: 0; display: flex; flex-direction: column;
+      flex: 1 1 0; min-height: 110px; margin-top: 4px; display: flex; flex-direction: column;
       background: #181b21; border-top: 1px solid rgba(255,255,255,0.1);
     }
     .rm-notes .notes-head { background: #181b21; color: #e5e7eb; border-bottom-color: rgba(255,255,255,0.08); }
-    .rm-notes .notes-area { background: #111318; color: #f3f4f6; font-size: 14px; }
+    .rm-notes .notes-area { background: #111318; color: #f3f4f6; font-size: 14.5px; }
 
     /* Modal & Toast */
     .modal-backdrop {
@@ -283,7 +292,7 @@
     }
     @media (max-width: 440px) {
       .rm-brand { font-size: 12px; }
-      #rmClearCacheBtn, #rmRoomPill { font-size: 10.5px !important; padding: 0 7px !important; }
+      #rmDisconnectBtn, #rmRoomPill { font-size: 10.5px !important; padding: 0 7px !important; }
     }
   </style>
 </head>
@@ -320,7 +329,6 @@
         </label>
         <div class="sec-head">
           <span>คลัง PDF (<span id="libCount" class="tabular">0</span>)</span>
-          <button id="btnClearDecks" class="btn btn-sm btn-danger" type="button" style="height:22px;padding:0 6px;font-size:11px;">ล้างคลัง</button>
         </div>
         <div id="deckListBox" class="deck-list"></div>
       </aside>
@@ -389,9 +397,9 @@
   <div id="remoteApp">
     <header class="rm-topbar">
       <span class="rm-brand">SlideDeck Pro — Remote</span>
-      <div class="row" style="flex-wrap:nowrap;flex-shrink:0;">
-        <button id="rmClearCacheBtn" class="btn btn-sm" type="button" style="height:24px;padding:0 8px;font-size:11px;">ล้างแคช</button>
+      <div class="row" style="flex-wrap:nowrap;flex-shrink:0;gap:5px;">
         <span id="rmRoomPill" class="pill tabular" style="height:24px;padding:0 9px;">รอเชื่อมต่อ</span>
+        <button id="rmDisconnectBtn" class="btn btn-sm btn-rm-disc hidden" type="button" style="height:24px;padding:0 8px;font-size:11px;">ตัดการเชื่อมต่อ</button>
       </div>
     </header>
     <div class="rm-quickbar">
@@ -431,8 +439,7 @@
       const PDF_CDN_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
       if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDF_CDN_BASE}build/pdf.worker.min.js`;
 
-      const DB_NAME = 'SlideDeckProSingleDB';
-      const DB_STORE = 'pdfs';
+      const OLD_DB_NAME = 'SlideDeckProSingleDB';
       const LS_NOTES = 'slidedeck_single_notes_v1';
       const LS_BASE_URL = 'slidedeck_single_baseurl_v1';
       const PEER_PREFIX = 'sdp-';
@@ -453,14 +460,27 @@
         };
       }
 
+      // Wipe leftover IndexedDB / Cache Storage / SW on every boot so reload always starts with zero files
+      async function purgeAllOldFilesOnBoot() {
+        try { indexedDB.deleteDatabase(OLD_DB_NAME); } catch (_) {}
+        if (window.caches) {
+          try { await Promise.all((await caches.keys()).map((k) => caches.delete(k))); } catch (_) {}
+        }
+        if (navigator.serviceWorker?.getRegistrations) {
+          try { await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister())); } catch (_) {}
+        }
+      }
+
       function makeScreen(id) {
         return {
           id, deckId: null, page: 1, zoom: 1, panX: 0, panY: 0,
+          targetZoom: 1, targetPanX: 0, targetPanY: 0,
           fitMode: 'contain', pinned: false, detached: false, strokes: [],
-          renderGen: 0, renderTask: null, lastStudio: null,
+          studioGen: 0, studioTask: null, studioInFlight: false, studioQueued: false,
+          studioDebounce: null, studioRaf: 0, studioLast: null, studioLastKey: '',
           projGen: 0, projTask: null, projInFlight: false, projInFlightKey: '',
           projQueued: false, projQueuedForce: false, projDebounce: null,
-          projSettleTimer: null, projLastKey: '', projLast: null
+          projSettleTimer: null, projRaf: 0, projLastKey: '', projLast: null
         };
       }
 
@@ -478,11 +498,13 @@
         peer: null,
         conns: new Set(),
         rmConn: null,
+        manualDisconnect: false,
         isRemoteMode: false,
         remotePreviewCache: new Map(),
         previewSeq: 0,
         projWins: { A: null, B: null },
         projObservers: { A: null, B: null },
+        studioObservers: { A: null, B: null },
         rmPanes: {
           A: { deckId: null, page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, lastSeq: 0 },
           B: { deckId: null, page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, lastSeq: 0 }
@@ -526,43 +548,28 @@
         const fitH = baseH * fitScale;
         const fullW = fitW * zoom;
         const fullH = fitH * zoom;
-        const maxNormX = fitW > 0 ? Math.max(0, (fullW - vw) / 2) / fitW : 0;
-        const maxNormY = fitH > 0 ? Math.max(0, (fullH - vh) / 2) / fitH : 0;
-        return { fitScale, fitW, fitH, fullW, fullH, maxNormX, maxNormY };
+        return {
+          fitScale, fitW, fitH, fullW, fullH,
+          maxNormX: fitW > 0 ? Math.max(0, (fullW - vw) / 2) / fitW : 0,
+          maxNormY: fitH > 0 ? Math.max(0, (fullH - vh) / 2) / fitH : 0
+        };
       }
 
-      // ===== IndexedDB =====
-      function openDb() {
-        return new Promise((resolve, reject) => {
-          const req = indexedDB.open(DB_NAME, 1);
-          req.onupgradeneeded = () => {
-            if (!req.result.objectStoreNames.contains(DB_STORE)) req.result.createObjectStore(DB_STORE, { keyPath: 'id' });
-          };
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => reject(req.error);
-        });
+      // Normalize wheel delta across mouse wheel (lines/pages) and trackpad pixels
+      function wheelZoomFactor(e) {
+        let dy = e.deltaY;
+        if (e.deltaMode === 1) dy *= 16;
+        else if (e.deltaMode === 2) dy *= 120;
+        const speed = e.ctrlKey ? 0.008 : 0.002;
+        return Math.exp(-clamp(dy, -260, 260) * speed);
       }
-      async function dbTx(mode, fn) {
-        try {
-          const db = await openDb();
-          return await new Promise((resolve, reject) => {
-            const tx = db.transaction(DB_STORE, mode);
-            const store = tx.objectStore(DB_STORE);
-            const req = fn(store);
-            if (req && 'onsuccess' in req) {
-              req.onsuccess = () => resolve(req.result);
-              req.onerror = () => reject(req.error);
-            } else {
-              tx.oncomplete = () => resolve();
-              tx.onerror = () => reject(tx.error);
-            }
-          });
-        } catch (_) { return mode === 'readonly' ? [] : undefined; }
+
+      // Lock viewport aspect ratio to actual slide ratio so preview hugs slide tightly
+      function syncViewportAspect(el, baseW, baseH) {
+        if (!el || !baseW || !baseH) return;
+        const target = `${clamp(baseW / baseH, 0.9, 2.5).toFixed(4)} / 1`;
+        if (el.style.aspectRatio !== target) el.style.aspectRatio = target;
       }
-      const dbPut = (rec) => dbTx('readwrite', (s) => s.put(rec));
-      const dbDelete = (id) => dbTx('readwrite', (s) => s.delete(id));
-      const dbClear = () => dbTx('readwrite', (s) => s.clear());
-      const dbGetAll = () => dbTx('readonly', (s) => s.getAll());
 
       // ===== Vector PDF Renderer (always renders on main window.document for embedded PDF fonts) =====
       function blitCanvasToTarget(srcCanvas, dstCanvas) {
@@ -583,6 +590,7 @@
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         canvas.style.width = '100%';
         canvas.style.height = '100%';
+        canvas.style.transform = 'none';
         const ctx = canvas.getContext('2d');
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, w, h);
@@ -619,6 +627,25 @@
         }
       }
 
+      function applyGpuDelta(canvas, overlay, last, curVw, curVh, curZoom, curPanX, curPanY, curFitMode) {
+        if (!canvas) return;
+        if (!last || !last.scale || Math.abs(last.vw - curVw) > 2 || Math.abs(last.vh - curVh) > 2 || (curFitMode && last.fitMode !== curFitMode)) {
+          canvas.style.transform = 'none';
+          if (overlay) overlay.style.transform = 'none';
+          return;
+        }
+        const curScale = last.fitScale * curZoom;
+        const fullW = last.baseW * curScale;
+        const fullH = last.baseH * curScale;
+        const curOx = (curVw - fullW) / 2 + (curPanX || 0) * last.fitW;
+        const curOy = (curVh - fullH) / 2 + (curPanY || 0) * last.fitH;
+        const k = curScale / last.scale;
+        const tf = `translate3d(${(curOx - last.ox * k).toFixed(2)}px, ${(curOy - last.oy * k).toFixed(2)}px, 0) scale(${k.toFixed(5)})`;
+        canvas.style.transformOrigin = '0 0';
+        canvas.style.transform = tf;
+        if (overlay) { overlay.style.transformOrigin = '0 0'; overlay.style.transform = tf; }
+      }
+
       async function renderVectorViewport({
         targetWin, deck, pageNum, canvas, overlayCanvas, vw, vh, zoom,
         normPanX, normPanY, fitMode, bg, strokes, prevTaskRef, genCheck, forceDpr
@@ -649,7 +676,7 @@
           const offCtx = off.getContext('2d', { alpha: false });
           offCtx.imageSmoothingEnabled = true;
           offCtx.imageSmoothingQuality = 'high';
-          offCtx.fillStyle = bg || '#d9dde2';
+          offCtx.fillStyle = bg || '#111316';
           offCtx.fillRect(0, 0, targetW, targetH);
 
           const clipX = Math.max(0, Math.floor(ox * dpr));
@@ -719,20 +746,80 @@
         }
       }
 
-      function applyInstantCssDelta(canvas, last, curVw, curVh, curZoom, curNormPanX, curNormPanY, curFitMode) {
-        if (!canvas) return;
-        if (!last || !last.scale || Math.abs(last.vw - curVw) > 2 || Math.abs(last.vh - curVh) > 2 || (curFitMode && last.fitMode !== curFitMode)) {
-          canvas.style.transform = 'none';
+      // ===== Smooth Zoom/Pan Animation Engine (60fps GPU easing + crisp PDF.js settle) =====
+      function setImmediateView(s, zoom, panX, panY) {
+        s.zoom = s.targetZoom = zoom;
+        s.panX = s.targetPanX = panX;
+        s.panY = s.targetPanY = panY;
+      }
+
+      function computeCursorZoomTarget(s, last, vw, vh, newZoom, mx, my) {
+        if (!last || !last.baseW || !last.baseH || vw <= 0 || vh <= 0) {
+          if (newZoom <= 1.005 && s.fitMode === 'contain') return { zoom: 1, panX: 0, panY: 0 };
+          return { zoom: newZoom, panX: s.targetPanX, panY: s.targetPanY };
+        }
+        if (newZoom <= 1.005 && s.fitMode === 'contain') return { zoom: 1, panX: 0, panY: 0 };
+        const lim0 = computePanLimits(last.baseW, last.baseH, vw, vh, s.fitMode, s.targetZoom);
+        const u = (mx - ((vw - lim0.fullW) / 2 + s.targetPanX * lim0.fitW)) / lim0.fullW;
+        const v = (my - ((vh - lim0.fullH) / 2 + s.targetPanY * lim0.fitH)) / lim0.fullH;
+        const lim1 = computePanLimits(last.baseW, last.baseH, vw, vh, s.fitMode, newZoom);
+        return {
+          zoom: newZoom,
+          panX: clamp((mx - u * lim1.fullW - (vw - lim1.fullW) / 2) / lim1.fitW, -lim1.maxNormX, lim1.maxNormX),
+          panY: clamp((my - v * lim1.fullH - (vh - lim1.fullH) / 2) / lim1.fitH, -lim1.maxNormY, lim1.maxNormY)
+        };
+      }
+
+      function getViewEls(sid, isProj) {
+        const s = state.screens[sid];
+        if (isProj) {
+          const n = getProjectorNodes(sid);
+          if (!n) return null;
+          const r = n.pane.getBoundingClientRect();
+          return { win: n.win, canvas: n.canvas, overlay: n.overlay, last: s.projLast, vw: Math.round(r.width), vh: Math.round(r.height), fitMode: s.fitMode };
+        }
+        const vp = $(`viewport${sid}`);
+        return { win: window, canvas: $(`canvas${sid}`), overlay: $(`overlay${sid}`), last: s.studioLast, vw: vp.clientWidth, vh: vp.clientHeight, fitMode: 'contain' };
+      }
+
+      function animateView(sid, isProj, instant = false) {
+        const s = state.screens[sid];
+        const rafKey = isProj ? 'projRaf' : 'studioRaf';
+        const els0 = getViewEls(sid, isProj);
+        if (!els0 || (isProj && els0.win.closed)) return;
+
+        if (instant) {
+          if (s[rafKey]) { els0.win.cancelAnimationFrame(s[rafKey]); s[rafKey] = 0; }
+          s.zoom = s.targetZoom; s.panX = s.targetPanX; s.panY = s.targetPanY;
+          applyGpuDelta(els0.canvas, els0.overlay, els0.last, els0.vw, els0.vh, s.zoom, s.panX, s.panY, els0.fitMode);
+          syncZoomHud(sid);
           return;
         }
-        const curScale = last.fitScale * curZoom;
-        const fullW = last.baseW * curScale;
-        const fullH = last.baseH * curScale;
-        const curOx = (curVw - fullW) / 2 + (curNormPanX || 0) * last.fitW;
-        const curOy = (curVh - fullH) / 2 + (curNormPanY || 0) * last.fitH;
-        const k = curScale / last.scale;
-        canvas.style.transformOrigin = '0 0';
-        canvas.style.transform = `translate(${curOx - last.ox * k}px, ${curOy - last.oy * k}px) scale(${k})`;
+
+        if (s[rafKey]) return;
+        const tick = () => {
+          s[rafKey] = 0;
+          const els = getViewEls(sid, isProj);
+          if (!els) return;
+          const ease = 0.28;
+          const dz = s.targetZoom - s.zoom;
+          const dx = s.targetPanX - s.panX;
+          const dy = s.targetPanY - s.panY;
+          const done = Math.abs(dz) < 0.002 && Math.abs(dx) < 0.0006 && Math.abs(dy) < 0.0006;
+          if (done) {
+            s.zoom = s.targetZoom; s.panX = s.targetPanX; s.panY = s.targetPanY;
+          } else {
+            s.zoom += dz * ease; s.panX += dx * ease; s.panY += dy * ease;
+          }
+          applyGpuDelta(els.canvas, els.overlay, els.last, els.vw, els.vh, s.zoom, s.panX, s.panY, els.fitMode);
+          syncZoomHud(sid);
+          if (!done) s[rafKey] = els.win.requestAnimationFrame(tick);
+          else {
+            if (isProj) scheduleProjectorRender(sid, false, 60);
+            else scheduleStudioRender(sid, false, 60);
+          }
+        };
+        s[rafKey] = els0.win.requestAnimationFrame(tick);
       }
 
       async function getRemotePreviewJpeg(deck, pageNum, force = false) {
@@ -798,18 +885,17 @@
           </article>`).join('');
       }
 
-      // ===== File Import & Library =====
+      // ===== File Import & Library (in-memory only: zero persistence across reload) =====
       async function importFiles(files) {
         let added = 0;
         for (const file of files) {
           if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') continue;
           try {
             const buf = await file.arrayBuffer();
-            const pdfDoc = await pdfjsLib.getDocument(createPdfLoadOptions(buf.slice(0))).promise;
+            const pdfDoc = await pdfjsLib.getDocument(createPdfLoadOptions(buf)).promise;
             const id = `pdf_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
             state.decks.set(id, { id, name: file.name, size: file.size, pdfDoc, numPages: pdfDoc.numPages });
             state.deckOrder.push(id);
-            await dbPut({ id, name: file.name, size: file.size, data: buf });
             if (!state.screens.A.deckId) { state.screens.A.deckId = id; state.screens.A.page = 1; }
             else if (!state.screens.B.deckId) { state.screens.B.deckId = id; state.screens.B.page = 1; }
             added++;
@@ -833,35 +919,15 @@
         for (const k of [...state.remotePreviewCache.keys()]) {
           if (k.startsWith(`${id}_`)) state.remotePreviewCache.delete(k);
         }
-        await dbDelete(id);
         ['A', 'B'].forEach((sid) => {
           const s = state.screens[sid];
-          if (s.deckId === id) { s.deckId = null; s.page = 1; s.zoom = 1; s.panX = 0; s.panY = 0; s.strokes = []; }
+          if (s.deckId === id) {
+            s.deckId = null; s.page = 1; setImmediateView(s, 1, 0, 0); s.strokes = [];
+            $(`viewport${sid}`).style.aspectRatio = '16 / 9';
+          }
         });
         renderDeckControls();
         syncAllScreens();
-      }
-
-      async function clearAllDecks() {
-        if (!state.deckOrder.length) return toast('คลังไฟล์ว่างอยู่แล้ว');
-        if (!confirm('ลบไฟล์ PDF ทั้งหมดออกจากคลังและล้างแคชสไลด์ใช่หรือไม่?')) return;
-        for (const deck of state.decks.values()) {
-          try { await deck.pdfDoc?.destroy?.(); } catch (_) {}
-        }
-        state.decks.clear();
-        state.deckOrder = [];
-        state.remotePreviewCache.clear();
-        await dbClear();
-        if (window.caches) {
-          try { await Promise.all((await caches.keys()).map((k) => caches.delete(k))); } catch (_) {}
-        }
-        ['A', 'B'].forEach((sid) => {
-          const s = state.screens[sid];
-          s.deckId = null; s.page = 1; s.zoom = 1; s.panX = 0; s.panY = 0; s.strokes = [];
-        });
-        renderDeckControls();
-        syncAllScreens();
-        toast('ล้างคลังและแคชทั้งหมดแล้ว');
       }
 
       function renderDeckControls() {
@@ -896,13 +962,14 @@
       // ===== Sync Desktop, Projector & Remote =====
       function syncZoomHud(sid) {
         const s = state.screens[sid];
-        const zPct = `${Math.round(s.zoom * 100)}%`;
+        const zPct = `${Math.round(s.targetZoom * 100)}%`;
         const nodes = getProjectorNodes(sid);
         if (nodes && nodes.zoomBadge) nodes.zoomBadge.textContent = zPct;
         const bz = $(`badgeZoom${sid}`);
-        if (bz) { bz.textContent = zPct; bz.classList.toggle('hidden', s.zoom <= 1.01); }
+        if (bz) { bz.textContent = zPct; bz.classList.toggle('hidden', s.targetZoom <= 1.01); }
         const br = $(`btnZoomReset${sid}`);
         if (br) br.textContent = zPct;
+        $(`viewport${sid}`)?.classList.toggle('can-pan', s.targetZoom > 1.01 && state.tool === 'none' && !s.detached && Boolean(s.deckId));
       }
 
       function updateGlobalUi() {
@@ -928,45 +995,88 @@
         $('btnReturnAll').classList.toggle('hidden', !(state.screens.A.detached || state.screens.B.detached));
       }
 
-      async function renderStudioScreen(sid) {
+      function scheduleStudioRender(sid, immediate = false, delayMs = 90) {
         const s = state.screens[sid];
+        if (s.detached) return;
+        if (s.studioDebounce) { clearTimeout(s.studioDebounce); s.studioDebounce = null; }
+        const start = () => { s.studioDebounce = null; drainStudioRender(sid); };
+        if (immediate) start();
+        else s.studioDebounce = setTimeout(start, delayMs);
+      }
+
+      async function drainStudioRender(sid, force = false) {
+        const s = state.screens[sid];
+        if (s.detached) return;
         const deck = state.decks.get(s.deckId);
         const vpEl = $(`viewport${sid}`);
         const canvas = $(`canvas${sid}`);
         const overlay = $(`overlay${sid}`);
         const emptyEl = $(`empty${sid}`);
-        if (s.detached) return;
+
         if (!deck) {
           emptyEl.classList.remove('hidden');
+          vpEl.style.aspectRatio = '16 / 9';
+          canvas.style.transform = 'none';
+          overlay.style.transform = 'none';
           const ctx = canvas.getContext('2d', { alpha: false });
-          ctx.fillStyle = '#d9dde2';
+          ctx.fillStyle = '#111316';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
           overlay.width = 1; overlay.height = 1;
-          s.lastStudio = null;
+          s.studioLast = null; s.studioLastKey = '';
           return;
         }
         emptyEl.classList.add('hidden');
-        const gen = ++s.renderGen;
-        const taskRef = { task: s.renderTask, onTask: (t) => { s.renderTask = t; } };
+
+        // Snap viewport aspect ratio to actual slide ratio before measuring rect
+        try {
+          const p = await deck.pdfDoc.getPage(s.page);
+          const b = p.getViewport({ scale: 1 });
+          syncViewportAspect(vpEl, b.width, b.height);
+        } catch (_) {}
+
+        const vw = vpEl.clientWidth, vh = vpEl.clientHeight;
+        if (vw <= 2 || vh <= 2) return;
+        const dpr = computeEffectiveDpr(window, vw, vh);
+        const renderZoom = s.targetZoom, renderPanX = s.targetPanX, renderPanY = s.targetPanY;
+        const key = [s.deckId || '', s.page, vw, vh, Math.round(dpr * 100), renderZoom.toFixed(3), renderPanX.toFixed(4), renderPanY.toFixed(4), s.strokes.length].join('|');
+        if (!force && key === s.studioLastKey) {
+          applyGpuDelta(canvas, overlay, s.studioLast, vw, vh, s.zoom, s.panX, s.panY, 'contain');
+          return;
+        }
+        if (s.studioInFlight) { s.studioQueued = true; ++s.studioGen; if (s.studioTask) { try { s.studioTask.cancel(); } catch (_) {} s.studioTask = null; } return; }
+
+        s.studioInFlight = true;
+        const gen = ++s.studioGen;
+        const taskRef = { task: s.studioTask, onTask: (t) => { s.studioTask = t; } };
         try {
           const res = await renderVectorViewport({
             targetWin: window, deck, pageNum: s.page, canvas, overlayCanvas: overlay,
-            vw: vpEl.clientWidth, vh: vpEl.clientHeight, zoom: s.zoom,
-            normPanX: s.panX, normPanY: s.panY, fitMode: 'contain',
-            bg: '#d9dde2', strokes: s.strokes, prevTaskRef: taskRef,
-            genCheck: () => gen === s.renderGen && !s.detached
+            vw, vh, zoom: renderZoom, normPanX: renderPanX, normPanY: renderPanY,
+            fitMode: 'contain', bg: '#111316', strokes: s.strokes, prevTaskRef: taskRef,
+            genCheck: () => gen === s.studioGen && !s.detached
           });
-          if (res) { s.lastStudio = res; s.panX = res.normPanX; s.panY = res.normPanY; }
+          if (res) {
+            s.studioLast = res; s.studioLastKey = key;
+            if (Math.abs(s.targetZoom - res.zoom) < 0.002 && Math.abs(s.targetPanX - renderPanX) < 0.001 && Math.abs(s.targetPanY - renderPanY) < 0.001) {
+              setImmediateView(s, res.zoom, res.normPanX, res.normPanY);
+            } else {
+              applyGpuDelta(canvas, overlay, res, vw, vh, s.zoom, s.panX, s.panY, 'contain');
+            }
+            syncZoomHud(sid);
+          }
         } catch (err) {
           console.error(`Studio ${sid} render error:`, err);
+        } finally {
+          s.studioInFlight = false;
+          if (s.studioQueued && !s.detached) { s.studioQueued = false; drainStudioRender(sid); }
         }
       }
 
       function syncAllScreens(opts = {}) {
         updateGlobalUi();
         ['A', 'B'].forEach((sid) => {
-          renderStudioScreen(sid);
-          if (state.screens[sid].detached) scheduleProjectorRender(sid, true);
+          drainStudioRender(sid, true);
+          if (state.screens[sid].detached) scheduleProjectorRender(sid, true, 0);
           if (!opts.skipRemote) pushScreenMetaToRemotes(sid);
         });
       }
@@ -980,11 +1090,21 @@
           if (!d || s.pinned) return;
           const next = clamp(s.page + delta, 1, d.numPages);
           if (next !== s.page) {
-            s.page = next; s.zoom = 1; s.panX = 0; s.panY = 0; s.strokes = [];
+            s.page = next; setImmediateView(s, 1, 0, 0); s.strokes = [];
             changed = true;
           }
         });
         if (changed) syncAllScreens();
+      }
+
+      function zoomScreenBy(sid, factor) {
+        const s = state.screens[sid];
+        const els = getViewEls(sid, s.detached);
+        if (!els || els.vw <= 0 || els.vh <= 0) return;
+        const nz = clamp(s.targetZoom * factor, 1, MAX_ZOOM);
+        const t = computeCursorZoomTarget(s, els.last, els.vw, els.vh, nz, els.vw / 2, els.vh / 2);
+        s.targetZoom = t.zoom; s.targetPanX = t.panX; s.targetPanY = t.panY;
+        animateView(sid, s.detached, false);
       }
 
       // ===== Independent Detached Projector Windows =====
@@ -1005,16 +1125,18 @@
         };
       }
 
-      function clearProjTimers(s) {
+      function clearProjTimers(s, win) {
         if (s.projDebounce) { clearTimeout(s.projDebounce); s.projDebounce = null; }
         if (s.projSettleTimer) { clearTimeout(s.projSettleTimer); s.projSettleTimer = null; }
+        if (s.projRaf && win && !win.closed) { try { win.cancelAnimationFrame(s.projRaf); } catch (_) {} }
+        s.projRaf = 0;
         if (s.projTask) { try { s.projTask.cancel(); } catch (_) {} s.projTask = null; }
         s.projQueued = false;
         s.projQueuedForce = false;
       }
 
-      function resetProjState(s) {
-        clearProjTimers(s);
+      function resetProjState(s, win) {
+        clearProjTimers(s, win);
         ++s.projGen;
         s.projInFlight = false;
         s.projInFlightKey = '';
@@ -1032,7 +1154,7 @@
         }, 420);
       }
 
-      function scheduleProjectorRender(sid, immediate = false, delayMs = 45) {
+      function scheduleProjectorRender(sid, immediate = false, delayMs = 90) {
         const s = state.screens[sid];
         const nodes = getProjectorNodes(sid);
         if (!nodes) return;
@@ -1051,11 +1173,7 @@
         if (s.projDebounce) { clearTimeout(s.projDebounce); s.projDebounce = null; }
         const start = () => { s.projDebounce = null; drainProjectorRender(sid, Boolean(immediate)); };
         if (immediate) start();
-        else {
-          const rect = nodes.pane.getBoundingClientRect();
-          applyInstantCssDelta(nodes.canvas, s.projLast, Math.round(rect.width), Math.round(rect.height), s.zoom, s.panX, s.panY, s.fitMode);
-          s.projDebounce = setTimeout(start, delayMs);
-        }
+        else s.projDebounce = setTimeout(start, delayMs);
       }
 
       async function drainProjectorRender(sid, force = false) {
@@ -1070,10 +1188,11 @@
 
         const dpr = computeEffectiveDpr(n.win, vw, vh);
         const d = state.decks.get(s.deckId);
-        const key = [s.deckId || '', s.page, vw, vh, Math.round(dpr * 100), s.zoom.toFixed(3), s.panX.toFixed(4), s.panY.toFixed(4), s.fitMode, s.strokes.length].join('|');
+        const renderZoom = s.targetZoom, renderPanX = s.targetPanX, renderPanY = s.targetPanY;
+        const key = [s.deckId || '', s.page, vw, vh, Math.round(dpr * 100), renderZoom.toFixed(3), renderPanX.toFixed(4), renderPanY.toFixed(4), s.fitMode, s.strokes.length].join('|');
 
         if (!force && key === s.projLastKey) {
-          n.canvas.style.transform = 'none';
+          applyGpuDelta(n.canvas, n.overlay, s.projLast, vw, vh, s.zoom, s.panX, s.panY, s.fitMode);
           return;
         }
         if (s.projInFlight) {
@@ -1088,6 +1207,7 @@
           const tw = Math.round(vw * dpr), th = Math.round(vh * dpr);
           n.canvas.width = tw; n.canvas.height = th;
           n.canvas.style.width = '100%'; n.canvas.style.height = '100%'; n.canvas.style.transform = 'none';
+          if (n.overlay) { n.overlay.width = 1; n.overlay.height = 1; n.overlay.style.transform = 'none'; }
           const ctx = n.canvas.getContext('2d', { alpha: false });
           ctx.fillStyle = '#000'; ctx.fillRect(0, 0, tw, th);
           s.projLastKey = key; s.projLast = null;
@@ -1098,24 +1218,33 @@
         s.projInFlightKey = key;
         const gen = ++s.projGen;
         const taskRef = { task: s.projTask, onTask: (t) => { s.projTask = t; } };
+        const applyRes = (res) => {
+          s.projLast = res; s.projLastKey = key;
+          if (Math.abs(s.targetZoom - res.zoom) < 0.002 && Math.abs(s.targetPanX - renderPanX) < 0.001 && Math.abs(s.targetPanY - renderPanY) < 0.001) {
+            setImmediateView(s, res.zoom, res.normPanX, res.normPanY);
+          } else {
+            applyGpuDelta(n.canvas, n.overlay, res, vw, vh, s.zoom, s.panX, s.panY, s.fitMode);
+          }
+          syncZoomHud(sid);
+        };
         try {
           const res = await renderVectorViewport({
             targetWin: n.win, deck: d, pageNum: s.page, canvas: n.canvas, overlayCanvas: n.overlay,
-            vw, vh, zoom: s.zoom, normPanX: s.panX, normPanY: s.panY, fitMode: s.fitMode,
+            vw, vh, zoom: renderZoom, normPanX: renderPanX, normPanY: renderPanY, fitMode: s.fitMode,
             bg: '#000000', strokes: s.strokes, prevTaskRef: taskRef,
             genCheck: () => gen === s.projGen && s.detached
           });
-          if (res) { s.projLast = res; s.projLastKey = key; s.panX = res.normPanX; s.panY = res.normPanY; }
+          if (res) applyRes(res);
         } catch (err) {
           console.warn(`Projector ${sid} render error, retrying at DPR=1:`, err);
           try {
             const res = await renderVectorViewport({
               targetWin: n.win, deck: d, pageNum: s.page, canvas: n.canvas, overlayCanvas: n.overlay,
-              vw, vh, zoom: s.zoom, normPanX: s.panX, normPanY: s.panY, fitMode: s.fitMode,
+              vw, vh, zoom: renderZoom, normPanX: renderPanX, normPanY: renderPanY, fitMode: s.fitMode,
               bg: '#000000', strokes: s.strokes, prevTaskRef: taskRef, forceDpr: 1,
               genCheck: () => gen === s.projGen && s.detached
             });
-            if (res) { s.projLast = res; s.projLastKey = key; s.panX = res.normPanX; s.panY = res.normPanY; }
+            if (res) applyRes(res);
           } catch (err2) { console.error(`Projector ${sid} retry failed:`, err2); }
         } finally {
           s.projInFlight = false;
@@ -1140,7 +1269,7 @@
             html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:'Inter','Noto Sans Thai','Sarabun',-apple-system,BlinkMacSystemFont,'Segoe UI','Thonburi','Leelawadee UI','Tahoma',sans-serif;color:#f8f9fa}
             .proj-pane{position:fixed;inset:0;width:100%;height:100%;background:#000;overflow:hidden;cursor:grab;touch-action:none;user-select:none}
             .proj-pane.drag{cursor:grabbing}
-            .proj-canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+            .proj-canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;transform-origin:0 0;will-change:transform}
             .proj-overlay{pointer-events:none;z-index:4}
             .proj-hud{position:fixed;left:14px;bottom:14px;z-index:10;display:flex;align-items:center;gap:5px;opacity:0;transition:opacity 0.2s;background:rgba(17,19,22,0.85);padding:6px 8px;border-radius:11px;border:1px solid rgba(255,255,255,0.16);backdrop-filter:blur(8px)}
             .proj-pane:hover .proj-hud,body.show-hud .proj-hud{opacity:1}
@@ -1193,8 +1322,8 @@
         const toggleFitMode = () => {
           const s = state.screens[sid];
           s.fitMode = s.fitMode === 'cover' ? 'contain' : 'cover';
-          s.panX = 0; s.panY = 0;
-          scheduleProjectorRender(sid, true);
+          setImmediateView(s, s.targetZoom, 0, 0);
+          scheduleProjectorRender(sid, true, 0);
         };
 
         win.document.querySelectorAll('button[data-act]').forEach((btn) => {
@@ -1202,12 +1331,9 @@
             const act = btn.dataset.act, s = state.screens[sid];
             if (act === 'prev') stepScreen(sid, -1);
             else if (act === 'next') stepScreen(sid, 1);
-            else if (act === 'zin') { s.zoom = clamp(Number((s.zoom * 1.4).toFixed(2)), 1, MAX_ZOOM); syncZoomHud(sid); scheduleProjectorRender(sid, true); }
-            else if (act === 'zout') {
-              s.zoom = clamp(Number((s.zoom / 1.4).toFixed(2)), 1, MAX_ZOOM);
-              if (s.zoom <= 1.01) { s.zoom = 1; s.panX = 0; s.panY = 0; }
-              syncZoomHud(sid); scheduleProjectorRender(sid, true);
-            } else if (act === 'zfit') { s.zoom = 1; s.panX = 0; s.panY = 0; syncZoomHud(sid); scheduleProjectorRender(sid, true); }
+            else if (act === 'zin') zoomScreenBy(sid, 1.4);
+            else if (act === 'zout') zoomScreenBy(sid, 1 / 1.4);
+            else if (act === 'zfit') { s.targetZoom = 1; s.targetPanX = 0; s.targetPanY = 0; animateView(sid, true, false); }
             else if (act === 'fitmode') toggleFitMode();
             else if (act === 'fs') toggleProjectorFullscreen(win);
           });
@@ -1218,43 +1344,27 @@
           wakeHud();
           const s = state.screens[sid];
           const rect = pane.getBoundingClientRect();
-          const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-          const last = s.projLast;
-          const step = e.ctrlKey ? Math.exp(-e.deltaY * 0.012) : (e.deltaY < 0 ? 1.24 : 1 / 1.24);
-          const newZoom = clamp(Number((s.zoom * step).toFixed(3)), 1, MAX_ZOOM);
-
-          if (last && last.baseW && last.baseH && rect.width > 0 && rect.height > 0) {
-            const lim0 = computePanLimits(last.baseW, last.baseH, rect.width, rect.height, s.fitMode, s.zoom);
-            const u = (mx - ((rect.width - lim0.fullW) / 2 + s.panX * lim0.fitW)) / lim0.fullW;
-            const v = (my - ((rect.height - lim0.fullH) / 2 + s.panY * lim0.fitH)) / lim0.fullH;
-            if (newZoom <= 1.005 && s.fitMode === 'contain') { s.zoom = 1; s.panX = 0; s.panY = 0; }
-            else {
-              s.zoom = newZoom;
-              const lim1 = computePanLimits(last.baseW, last.baseH, rect.width, rect.height, s.fitMode, s.zoom);
-              s.panX = clamp((mx - u * lim1.fullW - (rect.width - lim1.fullW) / 2) / lim1.fitW, -lim1.maxNormX, lim1.maxNormX);
-              s.panY = clamp((my - v * lim1.fullH - (rect.height - lim1.fullH) / 2) / lim1.fitH, -lim1.maxNormY, lim1.maxNormY);
-            }
-          } else {
-            s.zoom = newZoom;
-            if (newZoom <= 1.005 && s.fitMode === 'contain') { s.zoom = 1; s.panX = 0; s.panY = 0; }
-          }
-          syncZoomHud(sid);
-          scheduleProjectorRender(sid, false, 45);
+          const nz = clamp(s.targetZoom * wheelZoomFactor(e), 1, MAX_ZOOM);
+          const t = computeCursorZoomTarget(s, s.projLast, rect.width, rect.height, nz, e.clientX - rect.left, e.clientY - rect.top);
+          s.targetZoom = t.zoom; s.targetPanX = t.panX; s.targetPanY = t.panY;
+          animateView(sid, true, false);
         }, { passive: false });
 
         pane.addEventListener('dblclick', (e) => {
           if (e.target.closest('button')) return;
           const s = state.screens[sid];
-          if (s.zoom > 1.1) { s.zoom = 1; s.panX = 0; s.panY = 0; } else s.zoom = 2.5;
-          syncZoomHud(sid);
-          scheduleProjectorRender(sid, true);
+          const rect = pane.getBoundingClientRect();
+          const nz = s.targetZoom > 1.15 ? 1 : 2.5;
+          const t = computeCursorZoomTarget(s, s.projLast, rect.width, rect.height, nz, e.clientX - rect.left, e.clientY - rect.top);
+          s.targetZoom = t.zoom; s.targetPanX = t.panX; s.targetPanY = t.panY;
+          animateView(sid, true, false);
         });
 
         let dragging = false, moved = false, sx = 0, sy = 0, spx = 0, spy = 0;
         pane.addEventListener('pointerdown', (e) => {
           if (e.button !== 0 || e.target.closest('button')) return;
           const s = state.screens[sid];
-          if (s.zoom <= 1.005 && s.fitMode !== 'cover') return;
+          if (s.targetZoom <= 1.005 && s.fitMode !== 'cover') return;
           dragging = true; moved = false; pane.classList.add('drag');
           sx = e.clientX; sy = e.clientY; spx = s.panX; spy = s.panY;
           try { pane.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1265,16 +1375,16 @@
           if (!last || !last.baseW || !last.baseH) return;
           const rect = pane.getBoundingClientRect();
           if (rect.width <= 0 || rect.height <= 0) return;
-          const lim = computePanLimits(last.baseW, last.baseH, rect.width, rect.height, s.fitMode, s.zoom);
-          s.panX = clamp(spx + (e.clientX - sx) / lim.fitW, -lim.maxNormX, lim.maxNormX);
-          s.panY = clamp(spy + (e.clientY - sy) / lim.fitH, -lim.maxNormY, lim.maxNormY);
+          const lim = computePanLimits(last.baseW, last.baseH, rect.width, rect.height, s.fitMode, s.targetZoom);
+          s.targetPanX = clamp(spx + (e.clientX - sx) / lim.fitW, -lim.maxNormX, lim.maxNormX);
+          s.targetPanY = clamp(spy + (e.clientY - sy) / lim.fitH, -lim.maxNormY, lim.maxNormY);
           moved = true;
-          scheduleProjectorRender(sid, false, 45);
+          animateView(sid, true, true);
         });
         const stopDrag = () => {
           if (!dragging) return;
           dragging = false; pane.classList.remove('drag');
-          if (moved) scheduleProjectorRender(sid, true);
+          if (moved) scheduleProjectorRender(sid, true, 0);
         };
         win.addEventListener('pointerup', stopDrag);
         win.addEventListener('pointercancel', stopDrag);
@@ -1285,13 +1395,9 @@
           else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stepScreen(sid, -1); }
           else if (e.key === 'f' || e.key === 'F') toggleProjectorFullscreen(win);
           else if (e.key === 'c' || e.key === 'C') toggleFitMode();
-          else if (e.key === '0') { s.zoom = 1; s.panX = 0; s.panY = 0; syncZoomHud(sid); scheduleProjectorRender(sid, true); }
-          else if (e.key === '+' || e.key === '=') { s.zoom = clamp(s.zoom * 1.35, 1, MAX_ZOOM); syncZoomHud(sid); scheduleProjectorRender(sid, true); }
-          else if (e.key === '-') {
-            s.zoom = clamp(s.zoom / 1.35, 1, MAX_ZOOM);
-            if (s.zoom <= 1.01) { s.zoom = 1; s.panX = 0; s.panY = 0; }
-            syncZoomHud(sid); scheduleProjectorRender(sid, true);
-          }
+          else if (e.key === '0') { s.targetZoom = 1; s.targetPanX = 0; s.targetPanY = 0; animateView(sid, true, false); }
+          else if (e.key === '+' || e.key === '=') zoomScreenBy(sid, 1.35);
+          else if (e.key === '-') zoomScreenBy(sid, 1 / 1.35);
         });
 
         const onFsOrResize = () => scheduleProjectorSettlingRenders(sid);
@@ -1307,7 +1413,7 @@
         }
 
         win.addEventListener('beforeunload', () => {
-          resetProjState(state.screens[sid]);
+          resetProjState(state.screens[sid], win);
           if (state.projObservers[sid]) { try { state.projObservers[sid].disconnect(); } catch (_) {} state.projObservers[sid] = null; }
           state.screens[sid].detached = false;
           state.projWins[sid] = null;
@@ -1323,17 +1429,17 @@
           `width=1120,height=640,left=${opts.left ?? 40},top=${opts.top ?? 40},menubar=no,toolbar=no,location=no,status=no,resizable=yes`
         );
         if (!win) return false;
-        resetProjState(state.screens[sid]);
+        resetProjState(state.screens[sid], win);
         state.projWins[sid] = win;
         win.document.open();
         win.document.write(buildSingleProjectorHtml(sid));
         win.document.close();
         state.screens[sid].detached = true;
         attachSingleProjectorHandlers(win, sid);
-        scheduleProjectorRender(sid, true);
+        scheduleProjectorRender(sid, true, 0);
         state.screens[sid].projSettleTimer = setTimeout(() => {
           state.screens[sid].projSettleTimer = null;
-          if (state.screens[sid].detached) scheduleProjectorRender(sid, true);
+          if (state.screens[sid].detached) scheduleProjectorRender(sid, true, 0);
         }, 250);
         return true;
       }
@@ -1344,7 +1450,7 @@
           if (openSingleProjector(sid, { left: sid === 'A' ? 40 : 200, top: sid === 'A' ? 40 : 110 })) opened.push(sid);
           else blocked.push(sid);
         });
-        screens.forEach((sid) => renderStudioScreen(sid));
+        screens.forEach((sid) => drainStudioRender(sid, true));
         updateGlobalUi();
         if (opened.length) state.projWins[opened[opened.length - 1]]?.focus();
         if (blocked.length) toast(`เบราว์เซอร์บล็อกป๊อปอัปจอ ${blocked.join(', ')} กรุณาอนุญาต Pop-up`);
@@ -1353,10 +1459,11 @@
 
       function returnScreens(screens) {
         screens.forEach((sid) => {
-          resetProjState(state.screens[sid]);
+          const w = state.projWins[sid];
+          resetProjState(state.screens[sid], w);
           state.screens[sid].detached = false;
           if (state.projObservers[sid]) { try { state.projObservers[sid].disconnect(); } catch (_) {} state.projObservers[sid] = null; }
-          if (state.projWins[sid] && !state.projWins[sid].closed) state.projWins[sid].close();
+          if (w && !w.closed) w.close();
           state.projWins[sid] = null;
         });
         syncAllScreens();
@@ -1381,6 +1488,19 @@
         if (!state.roomCode || !window.QRCode) return;
         new QRCode(box, { text: buildRemoteUrl(), width: 146, height: 146, colorDark: '#111316', colorLight: '#ffffff' });
       }
+      function clearHostLasers() {
+        ['A', 'B'].forEach((sid) => {
+          const s = state.screens[sid];
+          const dot = $(`laser${sid}`);
+          if (dot) dot.style.display = 'none';
+          if (s.detached) {
+            const pn = getProjectorNodes(sid), pl = s.projLast;
+            if (pn && pn.overlay && pl) {
+              drawVectorOverlay(pn.overlay, pl.vw, pl.vh, pl.dpr, pl.ox, pl.oy, pl.fullW, pl.fullH, s.strokes, null);
+            }
+          }
+        });
+      }
       function broadcastHost(msg, skipConn = null) {
         for (const c of state.conns) {
           if (c !== skipConn && c.open) c.send(msg);
@@ -1403,39 +1523,41 @@
       function pushScreenMetaToRemotes(sid) {
         for (const c of state.conns) pushScreenMetaToConn(c, sid);
       }
+      function dropHostConn(conn) {
+        if (state.conns.delete(conn)) {
+          $('peerCount').textContent = state.conns.size;
+          clearHostLasers();
+        }
+      }
       function handleHostIncoming(conn, msg) {
         if (!msg || !msg.type) return;
+        if (msg.type === 'DISCONNECT') { dropHostConn(conn); try { conn.close(); } catch (_) {} return; }
         const sid = msg.screen === 'B' ? 'B' : 'A';
         const s = state.screens[sid];
         if (msg.type === 'STEP') {
           state.activeTarget = sid;
           stepScreen(sid, Number(msg.delta) || 1);
         } else if (msg.type === 'PIN') {
-          s.pinned = !s.pinned;
-          syncAllScreens();
+          s.pinned = !s.pinned; syncAllScreens();
         } else if (msg.type === 'SYNC_ALL') {
-          state.syncAll = !state.syncAll;
-          updateGlobalUi();
-          broadcastHost({ type: 'SYNC_ALL', value: state.syncAll });
+          state.syncAll = !state.syncAll; updateGlobalUi(); broadcastHost({ type: 'SYNC_ALL', value: state.syncAll });
         } else if (msg.type === 'NOTE_UPDATE') {
           state.notes = String(msg.notes || '');
           localStorage.setItem(LS_NOTES, state.notes);
           $('sharedNotes').value = state.notes;
           broadcastHost({ type: 'NOTE_UPDATE', notes: state.notes }, conn);
-        } else if (msg.type === 'REFRESH_PREVIEW') {
-          state.remotePreviewCache.clear();
-          if (conn.open) conn.send({ type: 'NOTE_UPDATE', notes: state.notes });
-          ['A', 'B'].forEach((id) => pushScreenMetaToConn(conn, id, true));
         } else if (msg.type === 'ZOOM') {
-          if (msg.reset) { s.zoom = 1; s.panX = 0; s.panY = 0; }
+          if (msg.reset) { s.targetZoom = 1; s.targetPanX = 0; s.targetPanY = 0; }
           else {
-            s.zoom = clamp(Number(msg.zoom) || 1, 1, MAX_ZOOM);
-            if (s.zoom <= 1.01) { s.zoom = 1; s.panX = 0; s.panY = 0; }
-            else { s.panX = Number(msg.panX) || 0; s.panY = Number(msg.panY) || 0; }
+            const nz = clamp(Number(msg.zoom) || 1, 1, MAX_ZOOM);
+            if (nz <= 1.01) { s.targetZoom = 1; s.targetPanX = 0; s.targetPanY = 0; }
+            else { s.targetZoom = nz; s.targetPanX = Number(msg.panX) || 0; s.targetPanY = Number(msg.panY) || 0; }
           }
-          syncZoomHud(sid);
-          if (s.detached) scheduleProjectorRender(sid, !msg.fast, msg.fast ? 50 : 0);
-          else renderStudioScreen(sid);
+          animateView(sid, s.detached, Boolean(msg.fast));
+          if (!msg.fast) {
+            if (s.detached) scheduleProjectorRender(sid, false, 60);
+            else scheduleStudioRender(sid, false, 60);
+          }
         } else if (msg.type === 'LASER') {
           if (s.detached) {
             const pn = getProjectorNodes(sid), pl = s.projLast;
@@ -1443,7 +1565,7 @@
               drawVectorOverlay(pn.overlay, pl.vw, pl.vh, pl.dpr || computeEffectiveDpr(pn.win, pl.vw, pl.vh), pl.ox, pl.oy, pl.fullW, pl.fullH, s.strokes, msg.pt || null);
             }
           } else {
-            const dot = $(`laser${sid}`), ls = s.lastStudio;
+            const dot = $(`laser${sid}`), ls = s.studioLast;
             if (msg.pt && ls) {
               dot.style.display = 'block';
               dot.style.left = `${ls.ox + msg.pt.x * ls.fullW}px`;
@@ -1472,26 +1594,32 @@
             ['A', 'B'].forEach((sid) => pushScreenMetaToConn(conn, sid, true));
           });
           conn.on('data', (msg) => handleHostIncoming(conn, msg));
-          conn.on('close', () => { state.conns.delete(conn); $('peerCount').textContent = state.conns.size; });
+          conn.on('close', () => dropHostConn(conn));
         });
       }
 
-      // ===== Remote Client UI (Double-tap Zoom Disabled, Pinch-Zoom/Pan/Laser Enabled) =====
+      // ===== Remote Client UI (Smooth Pinch/Pan + Disconnect Button + Double-tap Zoom Disabled) =====
       function getRmFittedRect(card, img) {
         const box = card.getBoundingClientRect();
         const nw = img.naturalWidth || box.width || 1, nh = img.naturalHeight || box.height || 1;
         const sc = Math.min(box.width / nw, box.height / nh);
         return { box, fitW: nw * sc, fitH: nh * sc };
       }
-      function applyRmPaneTransform(sid) {
+      function applyRmPaneTransform(sid, settle = false) {
         const p = state.rmPanes[sid], card = $(`rmCard${sid}`), img = $(`rmImg${sid}`), badge = $(`rmZoomBadge${sid}`);
         if (!card || !img) return;
-        if (p.zoom <= 1.01) { p.zoom = 1; p.panX = 0; p.panY = 0; img.style.transform = ''; badge?.classList.add('hidden'); return; }
+        img.classList.toggle('is-settling', settle);
+        if (p.zoom <= 1.01) {
+          p.zoom = 1; p.panX = 0; p.panY = 0;
+          img.style.transform = 'translate3d(0px, 0px, 0px) scale(1)';
+          badge?.classList.add('hidden');
+          return;
+        }
         const { fitW, fitH } = getRmFittedRect(card, img);
         const maxPan = (p.zoom - 1) / 2;
         p.panX = clamp(p.panX, -maxPan, maxPan);
         p.panY = clamp(p.panY, -maxPan, maxPan);
-        img.style.transform = `translate(${p.panX * fitW}px, ${p.panY * fitH}px) scale(${p.zoom})`;
+        img.style.transform = `translate3d(${(p.panX * fitW).toFixed(2)}px, ${(p.panY * fitH).toFixed(2)}px, 0px) scale(${p.zoom.toFixed(4)})`;
         if (badge) { badge.textContent = `${Math.round(p.zoom * 100)}%`; badge.classList.remove('hidden'); }
       }
       function updateRemoteTargetUi() {
@@ -1504,14 +1632,36 @@
 
       function resetRemotePanes() {
         ['A', 'B'].forEach((sid) => {
-          const img = $(`rmImg${sid}`), emp = $(`rmEmpty${sid}`);
-          if (img) { img.removeAttribute('src'); img.classList.add('hidden'); img.style.transform = ''; }
+          const card = $(`rmCard${sid}`), img = $(`rmImg${sid}`), emp = $(`rmEmpty${sid}`);
+          if (card) card.style.aspectRatio = '16 / 9';
+          if (img) { img.removeAttribute('src'); img.classList.add('hidden'); img.classList.remove('is-settling'); img.style.transform = ''; }
           if (emp) emp.classList.remove('hidden');
           const pg = $(`rmPage${sid}`); if (pg) pg.textContent = 'หน้า 0 / 0';
           $(`rmPinBadge${sid}`)?.classList.add('hidden');
           $(`rmZoomBadge${sid}`)?.classList.add('hidden');
-          Object.assign(state.rmPanes[sid], { deckId: null, page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false });
+          const dot = $(`rmLaser${sid}`); if (dot) dot.style.display = 'none';
+          Object.assign(state.rmPanes[sid], { deckId: null, page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, lastSeq: 0 });
         });
+      }
+
+      function disconnectRemote() {
+        state.manualDisconnect = true;
+        const conn = state.rmConn;
+        state.rmConn = null;
+        if (conn) {
+          try { if (conn.open) { conn.send({ type: 'LASER', screen: 'A', pt: null }); conn.send({ type: 'LASER', screen: 'B', pt: null }); conn.send({ type: 'DISCONNECT' }); } } catch (_) {}
+          try { conn.close(); } catch (_) {}
+        }
+        state.syncAll = false;
+        state.tool = 'none';
+        resetRemotePanes();
+        updateRemoteTargetUi();
+        $('rmRoomPill').textContent = 'ตัดการเชื่อมต่อ';
+        $('rmDisconnectBtn').classList.add('hidden');
+        $('rmJoinErr').textContent = 'ตัดการเชื่อมต่อแล้ว สามารถกรอกรหัสห้องเพื่อเชื่อมต่อใหม่ได้';
+        $('rmJoinInput').value = state.roomCode || '';
+        $('rmJoinOverlay').classList.add('open');
+        toast('ตัดการเชื่อมต่อเรียบร้อย');
       }
 
       function buildRemotePanes() {
@@ -1535,16 +1685,19 @@
           </div>`).join('');
 
         ['A', 'B'].forEach((sid) => {
+          const card = $(`rmCard${sid}`), img = $(`rmImg${sid}`), dot = $(`rmLaser${sid}`);
+          img.addEventListener('load', () => {
+            if (img.naturalWidth && img.naturalHeight) syncViewportAspect(card, img.naturalWidth, img.naturalHeight);
+          });
           $(`rmPrev${sid}`).addEventListener('click', () => { navigator.vibrate?.(12); sendRm({ type: 'STEP', screen: sid, delta: -1 }); });
           $(`rmNext${sid}`).addEventListener('click', () => { navigator.vibrate?.(12); sendRm({ type: 'STEP', screen: sid, delta: 1 }); });
           $(`rmZoomBadge${sid}`).addEventListener('click', (e) => {
             e.stopPropagation();
             const p = state.rmPanes[sid]; p.zoom = 1; p.panX = 0; p.panY = 0;
-            applyRmPaneTransform(sid);
+            applyRmPaneTransform(sid, true);
             sendRm({ type: 'ZOOM', screen: sid, reset: true });
           });
 
-          const card = $(`rmCard${sid}`), img = $(`rmImg${sid}`), dot = $(`rmLaser${sid}`);
           const sendLaser = (cx, cy) => {
             const rect = img.getBoundingClientRect(); if (!rect.width || !rect.height) return;
             const x = clamp((cx - rect.left) / rect.width, 0, 1), y = clamp((cy - rect.top) / rect.height, 0, 1);
@@ -1556,7 +1709,12 @@
           };
           const stopLaser = () => { dot.style.display = 'none'; sendRm({ type: 'LASER', screen: sid, pt: null }); };
 
-          let pinch = null, pan = null, swipe = null, lastSendTs = 0, laserOn = false;
+          let pinch = null, pan = null, swipe = null, lastSendTs = 0, laserOn = false, rmRaf = 0;
+          const scheduleRmFrame = () => {
+            if (rmRaf) return;
+            rmRaf = requestAnimationFrame(() => { rmRaf = 0; applyRmPaneTransform(sid, false); });
+          };
+
           card.addEventListener('touchstart', (e) => {
             if (e.target.closest('button')) return;
             state.activeTarget = sid; updateRemoteTargetUi();
@@ -1589,19 +1747,19 @@
               e.preventDefault();
               const t0 = e.touches[0], t1 = e.touches[1];
               const d = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
-              p.zoom = clamp(Number((pinch.zoom * (d / pinch.dist)).toFixed(2)), 1, 10);
+              p.zoom = clamp(pinch.zoom * (d / pinch.dist), 1, 10);
               p.panX = ((t0.clientX + t1.clientX) / 2 - pinch.cx) / pinch.fitW - pinch.u * p.zoom;
               p.panY = ((t0.clientY + t1.clientY) / 2 - pinch.cy) / pinch.fitH - pinch.v * p.zoom;
-              applyRmPaneTransform(sid);
+              scheduleRmFrame();
               const now = Date.now();
-              if (now - lastSendTs > 60) { lastSendTs = now; sendRm({ type: 'ZOOM', screen: sid, zoom: p.zoom, panX: p.panX, panY: p.panY, fast: true }); }
+              if (now - lastSendTs > 80) { lastSendTs = now; sendRm({ type: 'ZOOM', screen: sid, zoom: p.zoom, panX: p.panX, panY: p.panY, fast: true }); }
             } else if (pan && e.touches.length === 1) {
               e.preventDefault();
               p.panX = pan.panX + (e.touches[0].clientX - pan.x) / pan.fitW;
               p.panY = pan.panY + (e.touches[0].clientY - pan.y) / pan.fitH;
-              applyRmPaneTransform(sid);
+              scheduleRmFrame();
               const now = Date.now();
-              if (now - lastSendTs > 60) { lastSendTs = now; sendRm({ type: 'ZOOM', screen: sid, zoom: p.zoom, panX: p.panX, panY: p.panY, fast: true }); }
+              if (now - lastSendTs > 80) { lastSendTs = now; sendRm({ type: 'ZOOM', screen: sid, zoom: p.zoom, panX: p.panX, panY: p.panY, fast: true }); }
             }
           }, { passive: false });
 
@@ -1609,6 +1767,8 @@
             if (laserOn) { laserOn = false; stopLaser(); return; }
             const p = state.rmPanes[sid];
             if (pinch || pan) {
+              if (rmRaf) { cancelAnimationFrame(rmRaf); rmRaf = 0; }
+              applyRmPaneTransform(sid, p.zoom <= 1.01);
               sendRm({ type: 'ZOOM', screen: sid, zoom: p.zoom, panX: p.panX, panY: p.panY, fast: false });
               pinch = null; pan = null; return;
             }
@@ -1624,40 +1784,14 @@
         });
       }
 
-      async function purgeBrowserCaches() {
-        state.remotePreviewCache.clear();
-        if (window.caches) {
-          try { await Promise.all((await caches.keys()).map((k) => caches.delete(k))); } catch (_) {}
-        }
-        if (navigator.serviceWorker?.getRegistrations) {
-          try { await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister())); } catch (_) {}
-        }
-      }
-
-      async function clearRemoteCacheAndRefresh() {
-        resetRemotePanes();
-        await purgeBrowserCaches();
-        const btn = $('rmClearCacheBtn');
-        if (state.rmConn && state.rmConn.open) {
-          sendRm({ type: 'REFRESH_PREVIEW' });
-          btn.textContent = 'ล้างแล้ว ✓';
-          setTimeout(() => { btn.textContent = 'ล้างแคช'; }, 1200);
-          toast('ล้างแคชและรีเฟรชสไลด์ล่าสุดแล้ว');
-          return;
-        }
-        const u = new URL(window.location.href);
-        if (state.roomCode) u.searchParams.set('remote', state.roomCode);
-        u.searchParams.set('_t', String(Date.now()));
-        window.location.replace(u.toString());
-      }
-
       function connectAsRemote(rawCode) {
         const code = String(rawCode || '').trim().toUpperCase();
         if (!code) return;
+        state.manualDisconnect = false;
         state.roomCode = code;
         resetRemotePanes();
         if (state.rmConn) { try { state.rmConn.close(); } catch (_) {} state.rmConn = null; }
-        if (!state.peer) {
+        if (!state.peer || state.peer.destroyed) {
           state.peer = new Peer(undefined, { debug: 0 });
           state.peer.on('error', () => { $('rmJoinErr').textContent = 'ไม่พบห้องนี้ กรุณาตรวจสอบรหัส'; });
         }
@@ -1669,6 +1803,7 @@
             $('rmJoinErr').textContent = '';
             $('rmJoinOverlay').classList.remove('open');
             $('rmRoomPill').textContent = code;
+            $('rmDisconnectBtn').classList.remove('hidden');
             toast(`เชื่อมต่อห้อง ${code} แล้ว`);
           });
           conn.on('data', (msg) => {
@@ -1686,8 +1821,8 @@
               $(`rmPage${sid}`).textContent = `หน้า ${p.page} / ${p.total}`;
               $(`rmPinBadge${sid}`).classList.toggle('hidden', !p.pinned);
               const img = $(`rmImg${sid}`), emp = $(`rmEmpty${sid}`);
-              if (msg.img) { img.src = msg.img; img.classList.remove('hidden'); emp.classList.add('hidden'); applyRmPaneTransform(sid); }
-              else { img.removeAttribute('src'); img.classList.add('hidden'); emp.classList.remove('hidden'); }
+              if (msg.img) { img.src = msg.img; img.classList.remove('hidden'); emp.classList.add('hidden'); applyRmPaneTransform(sid, false); }
+              else { img.removeAttribute('src'); img.classList.add('hidden'); emp.classList.remove('hidden'); $(`rmCard${sid}`).style.aspectRatio = '16 / 9'; }
               updateRemoteTargetUi();
             } else if (msg.type === 'SYNC_ALL') {
               state.syncAll = Boolean(msg.value); updateRemoteTargetUi();
@@ -1698,6 +1833,10 @@
           });
           conn.on('close', () => {
             if (state.rmConn !== conn) return;
+            state.rmConn = null;
+            $('rmDisconnectBtn').classList.add('hidden');
+            if (state.manualDisconnect) return;
+            resetRemotePanes();
             $('rmRoomPill').textContent = 'หลุดการเชื่อมต่อ';
             $('rmJoinOverlay').classList.add('open');
           });
@@ -1706,35 +1845,38 @@
         else state.peer.once('open', dial);
       }
 
-      // ===== Studio Pointer Events =====
+      // ===== Studio Smooth Pointer Events =====
       function bindViewportEvents(sid) {
         const vp = $(`viewport${sid}`), overlay = $(`overlay${sid}`), laser = $(`laser${sid}`);
         const normPt = (e) => {
-          const ls = state.screens[sid].lastStudio;
+          const ls = state.screens[sid].studioLast;
           if (!ls || !ls.fullW || !ls.fullH) return null;
           const rect = vp.getBoundingClientRect();
           const x = (e.clientX - rect.left - ls.ox) / ls.fullW;
           const y = (e.clientY - rect.top - ls.oy) / ls.fullH;
           return x < 0 || x > 1 || y < 0 || y > 1 ? null : { x, y };
         };
-        let studioPan = null;
+        let studioPan = null, moved = false;
+
         vp.addEventListener('pointerdown', (e) => {
-          if (e.target.closest('button')) return;
+          if (e.button !== 0 || e.target.closest('button')) return;
           if (state.activeTarget !== sid) { state.activeTarget = sid; updateGlobalUi(); }
           const s = state.screens[sid];
           if (s.detached || !s.deckId) return;
-          if (state.tool === 'none' && s.zoom > 1.01) {
+          if (state.tool === 'none' && s.targetZoom > 1.01) {
             studioPan = { x: e.clientX, y: e.clientY, panX: s.panX, panY: s.panY };
-            vp.classList.add('is-panning'); return;
+            moved = false; vp.classList.add('is-panning');
+            try { vp.setPointerCapture(e.pointerId); } catch (_) {}
+            return;
           }
           const pt = normPt(e); if (!pt) return;
           if (state.tool === 'pen') {
             state.activeStroke = { color: '#c92a2a', width: 0.0032, pts: [pt] };
             s.strokes.push(state.activeStroke);
-            const ls = s.lastStudio;
+            const ls = s.studioLast;
             drawVectorOverlay(overlay, ls.vw, ls.vh, ls.dpr, ls.ox, ls.oy, ls.fullW, ls.fullH, s.strokes, null);
           } else if (state.tool === 'laser') {
-            const ls = s.lastStudio;
+            const ls = s.studioLast;
             laser.style.display = 'block';
             laser.style.left = `${ls.ox + pt.x * ls.fullW}px`;
             laser.style.top = `${ls.oy + pt.y * ls.fullH}px`;
@@ -1742,46 +1884,73 @@
         });
         vp.addEventListener('pointermove', (e) => {
           const s = state.screens[sid]; if (s.detached) return;
-          if (studioPan && s.lastStudio) {
-            const ls = s.lastStudio;
-            const lim = computePanLimits(ls.baseW, ls.baseH, ls.vw, ls.vh, 'contain', s.zoom);
-            s.panX = clamp(studioPan.panX + (e.clientX - studioPan.x) / ls.fitW, -lim.maxNormX, lim.maxNormX);
-            s.panY = clamp(studioPan.panY + (e.clientY - studioPan.y) / ls.fitH, -lim.maxNormY, lim.maxNormY);
-            renderStudioScreen(sid); return;
+          if (studioPan && s.studioLast) {
+            const ls = s.studioLast;
+            const lim = computePanLimits(ls.baseW, ls.baseH, vp.clientWidth, vp.clientHeight, 'contain', s.targetZoom);
+            s.targetPanX = clamp(studioPan.panX + (e.clientX - studioPan.x) / lim.fitW, -lim.maxNormX, lim.maxNormX);
+            s.targetPanY = clamp(studioPan.panY + (e.clientY - studioPan.y) / lim.fitH, -lim.maxNormY, lim.maxNormY);
+            moved = true;
+            animateView(sid, false, true);
+            return;
           }
           const pt = normPt(e); if (!pt) return;
           if (state.tool === 'pen' && state.activeStroke) {
             state.activeStroke.pts.push(pt);
-            const ls = s.lastStudio;
+            const ls = s.studioLast;
             drawVectorOverlay(overlay, ls.vw, ls.vh, ls.dpr, ls.ox, ls.oy, ls.fullW, ls.fullH, s.strokes, null);
           } else if (state.tool === 'laser' && e.buttons > 0) {
-            const ls = s.lastStudio;
+            const ls = s.studioLast;
             laser.style.display = 'block';
             laser.style.left = `${ls.ox + pt.x * ls.fullW}px`;
             laser.style.top = `${ls.oy + pt.y * ls.fullH}px`;
           }
         });
         const end = () => {
-          if (studioPan) { studioPan = null; vp.classList.remove('is-panning'); }
-          if (state.activeStroke) { state.activeStroke = null; if (state.screens[sid].detached) scheduleProjectorRender(sid, true); }
+          if (studioPan) {
+            studioPan = null; vp.classList.remove('is-panning');
+            if (moved) scheduleStudioRender(sid, true, 0);
+          }
+          if (state.activeStroke) { state.activeStroke = null; if (state.screens[sid].detached) scheduleProjectorRender(sid, true, 0); }
           laser.style.display = 'none';
         };
         vp.addEventListener('pointerup', end);
+        vp.addEventListener('pointercancel', end);
         vp.addEventListener('pointerleave', end);
+
         vp.addEventListener('wheel', (e) => {
           const s = state.screens[sid]; if (s.detached || !s.deckId) return;
           e.preventDefault();
-          s.zoom = clamp(Number((s.zoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2)).toFixed(2)), 1, MAX_ZOOM);
-          if (s.zoom <= 1.01) { s.zoom = 1; s.panX = 0; s.panY = 0; }
-          syncZoomHud(sid);
-          renderStudioScreen(sid);
+          const rect = vp.getBoundingClientRect();
+          const nz = clamp(s.targetZoom * wheelZoomFactor(e), 1, MAX_ZOOM);
+          const t = computeCursorZoomTarget(s, s.studioLast, rect.width, rect.height, nz, e.clientX - rect.left, e.clientY - rect.top);
+          s.targetZoom = t.zoom; s.targetPanX = t.panX; s.targetPanY = t.panY;
+          animateView(sid, false, false);
         }, { passive: false });
+
+        vp.addEventListener('dblclick', (e) => {
+          const s = state.screens[sid]; if (s.detached || !s.deckId || state.tool !== 'none') return;
+          const rect = vp.getBoundingClientRect();
+          const nz = s.targetZoom > 1.15 ? 1 : 2.5;
+          const t = computeCursorZoomTarget(s, s.studioLast, rect.width, rect.height, nz, e.clientX - rect.left, e.clientY - rect.top);
+          s.targetZoom = t.zoom; s.targetPanX = t.panX; s.targetPanY = t.panY;
+          animateView(sid, false, false);
+        });
+
+        if ('ResizeObserver' in window) {
+          let roTimer = null;
+          const ro = new ResizeObserver(() => {
+            if (state.screens[sid].detached || !state.screens[sid].deckId) return;
+            clearTimeout(roTimer);
+            roTimer = setTimeout(() => scheduleStudioRender(sid, false, 60), 80);
+          });
+          ro.observe(vp);
+          state.studioObservers[sid] = ro;
+        }
       }
 
       // ===== Bind Events =====
       function bindEvents() {
         $('fileInput').addEventListener('change', (e) => { importFiles(e.target.files); e.target.value = ''; });
-        $('btnClearDecks').addEventListener('click', clearAllDecks);
         window.addEventListener('dragover', (e) => { if (!state.isRemoteMode) e.preventDefault(); });
         window.addEventListener('drop', (e) => {
           if (state.isRemoteMode) return;
@@ -1792,20 +1961,17 @@
         ['A', 'B'].forEach((sid) => {
           $(`deckSelect${sid}`).addEventListener('change', (e) => {
             const s = state.screens[sid];
-            s.deckId = e.target.value || null; s.page = 1; s.zoom = 1; s.panX = 0; s.panY = 0; s.strokes = [];
+            s.deckId = e.target.value || null; s.page = 1; setImmediateView(s, 1, 0, 0); s.strokes = [];
             state.activeTarget = sid; syncAllScreens();
           });
           $(`btnCardReturn${sid}`).addEventListener('click', () => returnScreens([sid]));
           $(`btnPin${sid}`).addEventListener('click', () => { state.screens[sid].pinned = !state.screens[sid].pinned; syncAllScreens(); });
-          $(`btnZoomOut${sid}`).addEventListener('click', () => {
-            const s = state.screens[sid]; s.zoom = clamp(Number((s.zoom / 1.35).toFixed(2)), 1, MAX_ZOOM);
-            if (s.zoom <= 1.01) { s.zoom = 1; s.panX = 0; s.panY = 0; } syncAllScreens();
-          });
-          $(`btnZoomIn${sid}`).addEventListener('click', () => {
-            const s = state.screens[sid]; s.zoom = clamp(Number((s.zoom * 1.35).toFixed(2)), 1, MAX_ZOOM); syncAllScreens();
-          });
+          $(`btnZoomOut${sid}`).addEventListener('click', () => zoomScreenBy(sid, 1 / 1.35));
+          $(`btnZoomIn${sid}`).addEventListener('click', () => zoomScreenBy(sid, 1.35));
           $(`btnZoomReset${sid}`).addEventListener('click', () => {
-            const s = state.screens[sid]; s.zoom = 1; s.panX = 0; s.panY = 0; syncAllScreens();
+            const s = state.screens[sid];
+            s.targetZoom = 1; s.targetPanX = 0; s.targetPanY = 0;
+            animateView(sid, s.detached, false);
           });
           $(`btnPrev${sid}`).addEventListener('click', () => { state.activeTarget = sid; stepScreen(sid, -1); });
           $(`btnNext${sid}`).addEventListener('click', () => { state.activeTarget = sid; stepScreen(sid, 1); });
@@ -1848,7 +2014,7 @@
         });
 
         // Remote controls
-        $('rmClearCacheBtn').addEventListener('click', clearRemoteCacheAndRefresh);
+        $('rmDisconnectBtn').addEventListener('click', disconnectRemote);
         $('rmSyncAllBtn').addEventListener('click', () => sendRm({ type: 'SYNC_ALL' }));
         $('rmPinBtn').addEventListener('click', () => sendRm({ type: 'PIN', screen: state.activeTarget }));
         $('rmLaserBtn').addEventListener('click', () => { state.tool = state.tool === 'laser' ? 'none' : 'laser'; updateRemoteTargetUi(); });
@@ -1870,11 +2036,13 @@
         });
         window.addEventListener('resize', () => {
           if (!state.isRemoteMode) syncAllScreens({ skipRemote: true });
-          else { applyRmPaneTransform('A'); applyRmPaneTransform('B'); }
+          else { applyRmPaneTransform('A', false); applyRmPaneTransform('B', false); }
         });
       }
 
       async function init() {
+        await purgeAllOldFilesOnBoot();
+
         buildStudioCards();
         buildRemotePanes();
         bindViewportEvents('A');
@@ -1917,18 +2085,6 @@
           return;
         }
 
-        const saved = await dbGetAll();
-        for (const rec of saved) {
-          try {
-            const pdfDoc = await pdfjsLib.getDocument(createPdfLoadOptions(rec.data.slice(0))).promise;
-            state.decks.set(rec.id, { id: rec.id, name: rec.name, size: rec.size, pdfDoc, numPages: pdfDoc.numPages });
-            state.deckOrder.push(rec.id);
-          } catch (_) {}
-        }
-        if (state.deckOrder.length) {
-          state.screens.A.deckId = state.deckOrder[0];
-          state.screens.B.deckId = state.deckOrder[1] || state.deckOrder[0];
-        }
         renderDeckControls();
         syncAllScreens();
         initHostPeer();

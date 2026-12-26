@@ -91,10 +91,10 @@
     }
     .studio-body {
       flex: 1; min-height: 0; display: grid; position: relative;
-      grid-template-columns: 224px minmax(0, 1fr) 236px;
+      grid-template-columns: 224px minmax(0, 1fr) 248px;
       transition: grid-template-columns 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .studio-body.hide-left { grid-template-columns: 28px minmax(0, 1fr) 236px; }
+    .studio-body.hide-left { grid-template-columns: 28px minmax(0, 1fr) 248px; }
     .studio-body.hide-right { grid-template-columns: 224px minmax(0, 1fr) 28px; }
     .studio-body.hide-left.hide-right { grid-template-columns: 28px minmax(0, 1fr) 28px; }
     .sidebar {
@@ -109,8 +109,9 @@
     }
     .sidebar-title { font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
     .collapsed-rail {
-      position: absolute; top: 0; bottom: 0; width: 28px; z-index: 15;
-      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      position: absolute; top: 0; bottom: 0; width: 32px; z-index: 15;
+      display: none; flex-direction: column; align-items: center; justify-content: flex-start;
+      padding-top: 12px; gap: 10px;
       background: var(--surface); color: var(--muted);
       border: none; cursor: pointer;
       transition: background 0.15s, color 0.15s;
@@ -118,18 +119,36 @@
     .collapsed-rail:hover { background: var(--surface-2); color: var(--ink); }
     .collapsed-rail.left { left: 0; border-right: 1px solid var(--border); }
     .collapsed-rail.right { right: 0; border-left: 1px solid var(--border); }
+    .collapsed-rail .rail-icon-box {
+      width: 24px; height: 24px; border-radius: 6px;
+      display: grid; place-items: center;
+      color: var(--muted); background: var(--paper);
+      border: 1px solid var(--border); box-shadow: var(--shadow-xs);
+    }
+    .collapsed-rail:hover .rail-icon-box { color: var(--ink); border-color: var(--border-strong); }
     .collapsed-rail .rail-label {
       writing-mode: vertical-rl; text-orientation: mixed;
       font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em;
     }
     .studio-body.hide-left .collapsed-rail.left { display: flex; }
     .studio-body.hide-right .collapsed-rail.right { display: flex; }
-    .studio-body.hide-left .sidebar-left,
-    .studio-body.hide-right .sidebar-right {
-      opacity: 0; padding-left: 0; padding-right: 0; border: none; pointer-events: none; overflow: hidden;
+    .studio-body.hide-left { grid-template-columns: 32px minmax(0, 1fr) 248px; }
+    .studio-body.hide-right { grid-template-columns: 224px minmax(0, 1fr) 32px; }
+    .studio-body.hide-left.hide-right { grid-template-columns: 32px minmax(0, 1fr) 32px; }
+    .right-panel-card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--shadow-md);
     }
-    .sidebar-left { border-right: 1px solid var(--border); }
-    .sidebar-right { border-left: 1px solid var(--border); }
+    .right-panel-card .sidebar-head {
+      padding-bottom: 2px;
+      border-bottom: none;
+    }
     .sec-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--muted); }
     .deck-list { display: flex; flex-direction: column; gap: 6px; min-height: 0; max-height: 180px; overflow-y: auto; flex-shrink: 0; }
     .deck-item {
@@ -246,26 +265,57 @@
 
     /* Right Sidebar QR & Device List */
     .side-card {
-      background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 10px; display: flex; flex-direction: column; gap: 8px;
-      box-shadow: var(--shadow-sm);
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 12px; display: flex; flex-direction: column; gap: 10px;
+      box-shadow: var(--shadow-xs);
+    }
+    .qr-top-row {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
     }
     .qr-frame {
-      width: 164px; height: 164px; margin: 0 auto; padding: 8px;
-      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      width: 164px; height: 164px; flex-shrink: 0; padding: 8px;
+      background: #fff; border: 1px solid var(--border); border-radius: 10px;
       display: grid; place-items: center; box-shadow: var(--shadow-xs);
     }
     .qr-frame img, .qr-frame canvas { max-width: 100%; height: auto; }
+    .room-meta {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      text-align: center; width: 100%;
+    }
+    .room-label { font-size: 11.5px; color: var(--muted); font-weight: 500; }
     .room-code {
-      text-align: center; font-size: 15px; font-weight: 700; letter-spacing: 0.08em;
-      padding: 5px; background: var(--surface-2); border-radius: 7px;
+      text-align: center; font-size: 20px; font-weight: 700; letter-spacing: 0.04em;
+      color: var(--ink); line-height: 1.2; white-space: nowrap;
     }
-    .device-list { display: flex; flex-direction: column; gap: 5px; }
+    .btn-copy-code {
+      margin-top: 4px; height: 30px; padding: 0 12px; border-radius: 8px;
+      background: var(--paper); border: 1px solid var(--border-strong);
+      color: var(--ink); font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+      white-space: nowrap; box-shadow: var(--shadow-xs); transition: background 0.12s;
+    }
+    .btn-copy-code:hover { background: var(--surface-2); }
+    .device-section { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+    .device-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .peer-live-label { font-size: 11.5px; font-weight: 700; color: var(--success); }
+    .device-list { display: flex; flex-direction: column; gap: 8px; }
     .device-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 6px 8px; border-radius: 7px; background: var(--surface); border: 1px solid var(--border);
-      font-size: 11.5px; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 11px; border-radius: 10px; background: var(--paper); border: 1px solid var(--border);
+      box-shadow: var(--shadow-xs);
     }
+    .device-item-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .device-icon { color: var(--muted); flex-shrink: 0; display: grid; place-items: center; }
+    .device-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .device-name { font-size: 12.5px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .device-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn-test-remote {
+      width: 100%; height: 36px; border-radius: 10px;
+      background: var(--paper); border: 1px solid var(--border-strong); color: var(--ink);
+      font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      cursor: pointer; box-shadow: var(--shadow-xs); transition: background 0.12s, box-shadow 0.12s;
+    }
+    .btn-test-remote:hover { background: var(--surface-2); box-shadow: var(--shadow-sm); }
     .input {
       width: 100%; height: 30px; padding: 0 9px; border-radius: 7px;
       border: 1px solid var(--border-strong); background: var(--paper); color: var(--ink); font-size: 12px;
@@ -409,19 +459,23 @@
 
     <div id="studioBody" class="studio-body">
       <button id="btnShowLeft" class="collapsed-rail left" type="button" title="แสดงแถบซ้าย">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        <span class="rail-icon-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/></svg>
+        </span>
         <span class="rail-label">สไลด์</span>
       </button>
       <button id="btnShowRight" class="collapsed-rail right" type="button" title="แสดงแถบขวา">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        <span class="rail-icon-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/><path d="m10 15-3-3 3-3"/></svg>
+        </span>
         <span class="rail-label">รีโมต</span>
       </button>
 
       <aside class="sidebar sidebar-left">
         <div class="sidebar-head">
           <span class="sidebar-title">คลังไฟล์ &amp; สไลด์</span>
-          <button id="btnHideLeft" class="btn btn-sm btn-icon" type="button" title="ซ่อนแถบซ้าย" style="height:22px;width:22px;">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          <button id="btnHideLeft" class="btn btn-sm btn-icon" type="button" title="ซ่อนแถบซ้าย" style="height:24px;width:24px;border-color:var(--border);background:var(--paper);box-shadow:var(--shadow-xs);color:var(--muted);">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>
           </button>
         </div>
         <label class="btn btn-dark" style="width:100%;">
@@ -480,35 +534,41 @@
       </main>
 
       <aside class="sidebar sidebar-right">
-        <div class="sidebar-head">
-          <span class="sidebar-title">Mobile Remote</span>
-          <button id="btnHideRight" class="btn btn-sm btn-icon" type="button" title="ซ่อนแถบขวา" style="height:22px;width:22px;">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        </div>
-        <div class="side-card">
-          <div class="sec-head">
-            <span>QR เชื่อมต่อ</span>
-            <span class="pill tabular" style="height:22px;padding:0 7px;">เชื่อมต่อ: <span id="peerCount">0</span></span>
+        <div class="right-panel-card">
+          <div class="sidebar-head">
+            <span class="sidebar-title" style="color:var(--ink);font-size:14px;font-weight:700;">Mobile Remote</span>
+            <button id="btnHideRight" class="btn btn-sm btn-icon" type="button" title="ซ่อนแถบขวา" style="height:24px;width:24px;border-color:var(--border);background:var(--paper);box-shadow:var(--shadow-xs);color:var(--muted);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/><path d="m8 9 3 3-3 3"/></svg>
+            </button>
           </div>
-          <div id="qrBox" class="qr-frame"></div>
-          <div id="roomCodeVal" class="room-code tabular">RM-—</div>
-          <button id="btnTestRemote" class="btn btn-sm btn-dark" type="button" style="width:100%;">เทส Remote</button>
-          <button id="btnCopyLink" class="btn btn-sm" type="button" style="width:100%;">คัดลอกลิงก์ Remote</button>
-          <button id="btnToggleBaseUrl" class="btn btn-sm" type="button" style="width:100%;">ตั้งค่า URL ต้นทาง</button>
-          <div id="baseUrlDrawer" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
-            <input id="baseUrlInput" class="input" type="url" placeholder="https://username.github.io/repo/" />
-            <button id="btnApplyBaseUrl" class="btn btn-sm btn-dark" type="button">อัปเดต QR</button>
-          </div>
-        </div>
 
-        <div class="side-card">
-          <div class="sec-head">
-            <span>อุปกรณ์ที่เชื่อมต่อ</span>
+          <div class="side-card">
+            <div class="qr-top-row">
+              <div id="qrBox" class="qr-frame"></div>
+              <div class="room-meta">
+                <span class="room-label">รหัสห้อง</span>
+                <div id="roomCodeVal" class="room-code tabular">RM-—</div>
+                <button id="btnCopyLink" class="btn-copy-code" type="button">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                  คัดลอกรหัส
+                </button>
+              </div>
+            </div>
           </div>
-          <div id="deviceListBox" class="device-list">
-            <div style="font-size:11.5px;color:var(--muted);">ยังไม่มีอุปกรณ์เชื่อมต่อ</div>
+
+          <div class="device-section">
+            <div class="device-head">
+              <span>อุปกรณ์ที่เชื่อมต่อ (<span id="peerCount" class="tabular">0</span>)</span>
+            </div>
+            <div id="deviceListBox" class="device-list">
+              <div style="font-size:11.5px;color:var(--muted);padding:10px;border-radius:10px;background:var(--paper);border:1px solid var(--border);text-align:center;">ยังไม่มีอุปกรณ์เชื่อมต่อ</div>
+            </div>
           </div>
+
+          <button id="btnTestRemote" class="btn-test-remote" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+            ทดสอบหน้า Mobile Remote
+          </button>
         </div>
       </aside>
     </div>
@@ -1164,14 +1224,22 @@
         const box = $('deviceListBox');
         if (!box) return;
         if (!state.conns.size) {
-          box.innerHTML = '<div style="font-size:11.5px;color:var(--muted);">ยังไม่มีอุปกรณ์เชื่อมต่อ</div>';
+          box.innerHTML = '<div style="font-size:11.5px;color:var(--muted);padding:8px 10px;border-radius:10px;background:var(--paper);border:1px solid var(--border);text-align:center;">ยังไม่มีอุปกรณ์เชื่อมต่อ</div>';
           return;
         }
         let idx = 1;
         box.innerHTML = [...state.conns].map(() => `
           <div class="device-item">
-            <span class="row" style="gap:6px;"><span class="dot ok"></span>Remote #${idx++}</span>
-            <span style="font-size:10.5px;color:var(--success);">ออนไลน์</span>
+            <div class="device-item-left">
+              <div class="device-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+              </div>
+              <div class="device-info">
+                <div class="device-name">Remote #${idx++}</div>
+                <div class="device-sub">ควบคุมหลัก + เลเซอร์</div>
+              </div>
+            </div>
+            <span class="dot ok"></span>
           </div>`).join('');
       }
 
@@ -2316,12 +2384,16 @@
             toast('คัดลอกลิงก์ Remote แล้ว');
           }
         });
-        $('btnToggleBaseUrl').addEventListener('click', () => {
-          $('baseUrlDrawer').classList.toggle('hidden');
-          $('baseUrlInput').value = state.baseUrl || getRemoteBaseUrl();
+
+        $('btnToggleBaseUrl')?.addEventListener('click', () => {
+          $('baseUrlDrawer')?.classList.toggle('hidden');
+          const inp = $('baseUrlInput');
+          if (inp) inp.value = state.baseUrl || getRemoteBaseUrl();
         });
-        $('btnApplyBaseUrl').addEventListener('click', () => {
-          state.baseUrl = $('baseUrlInput').value.trim();
+        $('btnApplyBaseUrl')?.addEventListener('click', () => {
+          const inp = $('baseUrlInput');
+          if (!inp) return;
+          state.baseUrl = inp.value.trim();
           localStorage.setItem(LS_BASE_URL, state.baseUrl);
           renderQr();
           toast('อัปเดต QR เรียบร้อย');

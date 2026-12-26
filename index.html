@@ -1403,79 +1403,8 @@
         };
       }
 
-      // ===== Studio & Projector Render Drains =====
-      async function drainStudioRender(sid, fastSyncOnly = false) {
-        const s = state.screens[sid];
-        if (!s) return;
-        const canvas = $(`canvas${sid}`);
-        const overlay = $(`overlay${sid}`);
-        const emptyEl = $(`empty${sid}`);
-        const mediaEl = $(`mediaLayer${sid}`);
-        if (!canvas || !overlay) return;
-
-        const deck = state.decks.get(s.deckId);
-        if (!deck) {
-          emptyEl?.classList.remove('hidden');
-          drawCanvasWithTransform(canvas, null, 1, 0, 0);
-          drawStrokesOverlay(overlay, []);
-          updateMediaLayer(mediaEl, null, 1, s, false);
-          return;
-        }
-        emptyEl?.classList.add('hidden');
-        drawStrokesOverlay(overlay, s.strokes);
-        updateMediaLayer(mediaEl, deck, s.page, s, false);
-
-        // Fast synchronous redraw from cache for 60 FPS Pan & Zoom
-        if (fastSyncOnly && s.lastSrcCanvas) {
-          drawCanvasWithTransform(canvas, s.lastSrcCanvas, s.zoom, s.panX, s.panY);
-          return;
-        }
-
-        const gen = ++s.studioGen;
-        const rect = canvas.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const targetW = Math.max(400, Math.round(rect.width * dpr * Math.min(s.zoom, 2)));
-        const srcCanvas = await getRenderedPageCanvas(deck, s.page, targetW);
-        if (gen !== s.studioGen) return;
-        s.lastSrcCanvas = srcCanvas;
-        drawCanvasWithTransform(canvas, srcCanvas, s.zoom, s.panX, s.panY);
-        updateStatusBar();
-      }
-
-      async function drainProjectorRender(sid, fastSyncOnly = false) {
-        const s = state.screens[sid];
-        if (!s || !s.detached || !s.projWin || s.projWin.closed) return;
-        const doc = s.projWin.document;
-        const canvas = doc.getElementById('projCanvas');
-        const overlay = doc.getElementById('projOverlay');
-        const mediaEl = doc.getElementById('projMedia');
-        if (!canvas || !overlay) return;
-
-        updateProjectorHud(sid);
-        const deck = state.decks.get(s.deckId);
-        if (!deck) {
-          drawCanvasWithTransform(canvas, null, 1, 0, 0);
-          drawStrokesOverlay(overlay, []);
-          updateMediaLayer(mediaEl, null, 1, s, true);
-          return;
-        }
-        drawStrokesOverlay(overlay, s.strokes);
-        updateMediaLayer(mediaEl, deck, s.page, s, true);
-
-        if (fastSyncOnly && s.projSrcCanvas) {
-          drawCanvasWithTransform(canvas, s.projSrcCanvas, s.zoom, s.panX, s.panY);
-          return;
-        }
-
-        const gen = ++s.projGen;
-        const rect = canvas.getBoundingClientRect();
-        const dpr = Math.min(s.projWin.devicePixelRatio || window.devicePixelRatio || 1, 2);
-        const targetW = Math.max(1280, Math.round(rect.width * dpr * Math.min(s.zoom, 2.5)));
-        const srcCanvas = await getRenderedPageCanvas(deck, s.page, targetW);
-        if (gen !== s.projGen) return;
-        s.projSrcCanvas = srcCanvas;
-        drawCanvasWithTransform(canvas, srcCanvas, s.zoom, s.panX, s.panY);
-      }
+      // ===== Studio & Projector Render Drains (Single Source of Truth) =====
+      // Moved below buildStudioPanes() to ensure isProjectorOpen() and blackout overlay work cleanly.
 
       // ===== Zoom, Pan & Laser Sync Helpers =====
       function clampPan(s) {
@@ -3523,6 +3452,14 @@
         };
         win.addEventListener('pagehide', cleanupProjector);
         win.addEventListener('beforeunload', cleanupProjector);
+
+        // Fallback watcher in case the browser skips beforeunload/pagehide on popup close
+        const closeWatch = setInterval(() => {
+          if (!s.projWin || s.projWin.closed) {
+            clearInterval(closeWatch);
+            cleanupProjector();
+          }
+        }, 400);
 
         // Immediately blackout Studio preview for this screen and render Projector
         drainStudioRender(sid, true);

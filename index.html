@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>SlideDeck Pro — Desktop Studio &amp; Remote</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -446,6 +446,8 @@
       user-select: none;
       touch-action: none;
     }
+    .screen-viewport.can-pan { cursor: grab; }
+    .screen-viewport.is-panning { cursor: grabbing; }
     .screen-card.detached .screen-viewport { background: #000000; }
 
     .stage-canvas {
@@ -501,13 +503,14 @@
     .detached-black-title { font-size: 13px; font-weight: 700; color: #f1f3f5; }
     .detached-black-sub { font-size: 11px; color: #8c93a0; }
 
+    /* Crisp Pinpoint Laser Pointer (smaller & sharper) */
     .laser-dot {
       position: absolute;
-      width: 14px;
-      height: 14px;
+      width: 6px;
+      height: 6px;
       border-radius: 999px;
-      background: #e03131;
-      box-shadow: 0 0 0 5px rgba(224, 49, 49, 0.28), 0 0 16px rgba(224, 49, 49, 0.95);
+      background: #ff2a2a;
+      box-shadow: 0 0 0 2px rgba(255, 42, 42, 0.28), 0 0 6px rgba(255, 42, 42, 0.90);
       transform: translate(-50%, -50%);
       pointer-events: none;
       display: none;
@@ -682,7 +685,7 @@
     }
     .activity-time { color: var(--dim); flex-shrink: 0; }
 
-    /* Right Sidebar (Single clean QR + Connected Devices) */
+    /* Right Sidebar */
     .sidebar-right {
       display: flex;
       flex-direction: column;
@@ -792,7 +795,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 7px 10px;
+      padding: 7px 12px;
       background: var(--paper);
       border: 1px solid var(--border);
       border-radius: var(--r);
@@ -832,10 +835,12 @@
       background: #111316;
       border: 2px solid rgba(24, 26, 31, 0.16);
       overflow: hidden;
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       touch-action: none;
       user-select: none;
+      -webkit-user-select: none;
     }
     .rm-preview.target { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
     .rm-preview img {
@@ -844,9 +849,11 @@
       object-fit: contain;
       display: block;
       transform-origin: center center;
+      will-change: transform;
       pointer-events: none;
+      -webkit-user-drag: none;
     }
-    .rm-empty { color: #9ea5b2; font-size: 12px; text-align: center; padding: 12px; }
+    .rm-empty { color: #9ea5b2; font-size: 12px; text-align: center; padding: 12px; pointer-events: none; }
     .rm-chip-tl {
       position: absolute;
       top: 8px;
@@ -855,6 +862,7 @@
       align-items: center;
       gap: 5px;
       z-index: 4;
+      pointer-events: none;
     }
     .rm-badge {
       padding: 3px 9px;
@@ -877,6 +885,33 @@
       font-size: 11px;
       font-weight: 600;
       z-index: 4;
+      pointer-events: none;
+    }
+    .rm-zoom-badge {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(17, 19, 22, 0.82);
+      color: #f8f9fa;
+      font-size: 11px;
+      font-weight: 700;
+      z-index: 5;
+      cursor: pointer;
+    }
+    .rm-laser-dot {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #ff2a2a;
+      box-shadow: 0 0 0 2px rgba(255, 42, 42, 0.28), 0 0 6px rgba(255, 42, 42, 0.90);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      display: none;
+      z-index: 6;
     }
     .rm-more-btn {
       position: absolute;
@@ -908,7 +943,7 @@
       display: flex;
       flex-direction: column;
       gap: 5px;
-      min-width: 132px;
+      min-width: 136px;
     }
     .rm-step-pair {
       display: grid;
@@ -1066,11 +1101,11 @@
         <div class="detach-group" role="group" aria-label="แยกหน้าจอโปรเจกเตอร์">
           <button id="btnDetachA" class="btn btn-sm" type="button">แยกจอ A</button>
           <button id="btnDetachB" class="btn btn-sm" type="button">แยกจอ B</button>
-          <button id="btnDetachBoth" class="btn btn-sm btn-dark" type="button">
+          <button id="btnDetachBoth" class="btn btn-sm btn-dark" type="button" title="เปิดหน้าต่างจอ A และจอ B แยกกัน 2 หน้าต่าง">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
             </svg>
-            แยกทั้งคู่
+            แยกทั้งคู่ (2 หน้าต่าง)
           </button>
           <button id="btnReturnAll" class="btn btn-sm hidden" type="button">ดึงกลับ Studio</button>
         </div>
@@ -1150,7 +1185,7 @@
               </div>
               <div id="blackoutA" class="detached-black">
                 <div class="detached-black-title">จอ A แยกหน้าจอออกไปแล้ว</div>
-                <div class="detached-black-sub">แสดงผลแบบ Vector คมชัดบนหน้าต่าง Projector</div>
+                <div class="detached-black-sub">แสดงผลแบบ Vector คมชัดบนหน้าต่าง Projector A</div>
                 <button id="btnCardReturnA" class="btn btn-sm" type="button" style="margin-top:4px;">ดึงภาพกลับ Studio</button>
               </div>
               <div id="laserA" class="laser-dot"></div>
@@ -1201,7 +1236,7 @@
               </div>
               <div id="blackoutB" class="detached-black">
                 <div class="detached-black-title">จอ B แยกหน้าจอออกไปแล้ว</div>
-                <div class="detached-black-sub">แสดงผลแบบ Vector คมชัดบนหน้าต่าง Projector</div>
+                <div class="detached-black-sub">แสดงผลแบบ Vector คมชัดบนหน้าต่าง Projector B</div>
                 <button id="btnCardReturnB" class="btn btn-sm" type="button" style="margin-top:4px;">ดึงภาพกลับ Studio</button>
               </div>
               <div id="laserB" class="laser-dot"></div>
@@ -1267,7 +1302,7 @@
         </section>
       </main>
 
-      <!-- Right Sidebar: Single Clean Large QR + Peer List -->
+      <!-- Right Sidebar -->
       <aside class="sidebar-right">
         <div class="side-card">
           <div class="side-card-head">
@@ -1311,14 +1346,11 @@
     </footer>
   </div>
 
-  <!-- ==================== REMOTE APP ==================== -->
+  <!-- ==================== REMOTE APP (NO HOME BUTTON) ==================== -->
   <div id="remoteApp">
     <header class="rm-topbar">
-      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-        <span class="rm-brand">SlideDeck Pro — Remote</span>
-        <span id="rmRoomPill" class="pill tabular" style="height:24px;padding:0 8px;">รอเชื่อมต่อ</span>
-      </div>
-      <button id="rmExitBtn" class="btn btn-sm" type="button">หน้าหลัก ✕</button>
+      <span class="rm-brand">SlideDeck Pro — Remote</span>
+      <span id="rmRoomPill" class="pill tabular" style="height:24px;padding:0 10px;">รอเชื่อมต่อ</span>
     </header>
 
     <div class="rm-quickbar">
@@ -1352,8 +1384,7 @@
       <input id="rmJoinInput" class="search-input tabular" style="padding-left:10px;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;" maxlength="7" placeholder="RM-XXXX" />
       <div id="rmJoinErr" style="font-size:11.5px;color:var(--danger);min-height:16px;"></div>
       <div class="tool-row" style="justify-content:flex-end;">
-        <button id="rmJoinCancel" class="btn btn-sm" type="button">กลับหน้าหลัก</button>
-        <button id="rmJoinBtn" class="btn btn-sm btn-dark" type="button">เชื่อมต่อ</button>
+        <button id="rmJoinBtn" class="btn btn-sm btn-dark" type="button" style="width:100%;">เชื่อมต่อ</button>
       </div>
     </div>
   </div>
@@ -1375,6 +1406,9 @@
       const LS_DOCK_H = 'slidedeck_single_dockh_v1';
       const LS_BASE_URL = 'slidedeck_single_baseurl_v1';
       const DEFAULT_DOCK_H = 210;
+      const MAX_CANVAS_PIXELS = 16777216; // 4096 x 4096 safe Hi-DPI ceiling
+      const MAX_ZOOM = 40;
+      const LASER_RADIUS_CSS = 2.8; // Crisp pinpoint radius (diameter ~5.6px)
 
       const $ = (id) => document.getElementById(id);
       const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -1393,23 +1427,24 @@
         notes: localStorage.getItem(LS_NOTES) || '',
         fontSize: Number(localStorage.getItem(LS_FONT) || 15),
         dockHeight: Number(localStorage.getItem(LS_DOCK_H) || DEFAULT_DOCK_H),
-        dockExpanded: false,
         baseUrl: localStorage.getItem(LS_BASE_URL) || '',
         roomCode: '',
         peer: null,
-        hostConns: new Map(), // peerId -> { conn, label }
+        hostConns: new Map(),
         rmConn: null,
         rmPanes: {
-          A: { page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, img: '', menuOpen: false },
-          B: { page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, img: '', menuOpen: false }
+          A: { page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, img: '' },
+          B: { page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, img: '' }
         },
         isRemoteMode: false,
-        projWins: { A: null, B: null, BOTH: null },
+        // Strictly one independent window per screen!
+        projWins: { A: null, B: null },
+        projObservers: { A: null, B: null },
         timerSec: 0,
         timerIv: null,
         activities: [],
         thumbGen: 0,
-        remotePreviewCache: new Map(), // key `${deckId}_${page}` -> dataUrl
+        remotePreviewCache: new Map(),
         noteTimer: null
       };
 
@@ -1419,18 +1454,21 @@
           deckId: null,
           page: 1,
           zoom: 1,
+          // Resolution-independent pan (fraction of fitted slide width/height)
           panX: 0,
           panY: 0,
+          fitMode: 'contain', // 'contain' (fit whole slide) | 'cover' (fill edge-to-edge zero black border)
           pinned: false,
           detached: false,
           strokes: [],
           renderGen: 0,
           renderTask: null,
-          lastStudio: { zoom: 1, ox: 0, oy: 0, scale: 1 },
+          lastStudio: null,
           projGen: 0,
           projTask: null,
           projDebounce: null,
-          projLast: { zoom: 1, ox: 0, oy: 0, scale: 1 }
+          projTimers: [],
+          projLast: null
         };
       }
 
@@ -1440,7 +1478,7 @@
         el.textContent = msg;
         el.classList.add('show');
         clearTimeout(toast._t);
-        toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+        toast._t = setTimeout(() => el.classList.remove('show'), 2600);
       }
 
       function logActivity(text) {
@@ -1482,6 +1520,31 @@
         if (/Mac/i.test(ua)) return 'Mac Browser';
         if (/Win/i.test(ua)) return 'Windows Browser';
         return 'Remote Device';
+      }
+
+      function computeEffectiveDpr(targetWin, vw, vh) {
+        const raw = (targetWin && targetWin.devicePixelRatio) || window.devicePixelRatio || 1;
+        let dpr = Math.min(Math.max(raw, 1), 4);
+        const pixels = vw * vh * dpr * dpr;
+        if (pixels > MAX_CANVAS_PIXELS) {
+          dpr = Math.max(1, Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, vw * vh)));
+        }
+        return dpr;
+      }
+
+      function computePanLimits(baseW, baseH, vw, vh, fitMode, zoom) {
+        const fitScale = fitMode === 'cover'
+          ? Math.max(vw / baseW, vh / baseH)
+          : Math.min(vw / baseW, vh / baseH);
+        const fitW = baseW * fitScale;
+        const fitH = baseH * fitScale;
+        const fullW = fitW * zoom;
+        const fullH = fitH * zoom;
+        const maxPxX = Math.max(0, (fullW - vw) / 2);
+        const maxPxY = Math.max(0, (fullH - vh) / 2);
+        const maxNormX = fitW > 0 ? maxPxX / fitW : 0;
+        const maxNormY = fitH > 0 ? maxPxY / fitH : 0;
+        return { fitScale, fitW, fitH, fullW, fullH, maxNormX, maxNormY };
       }
 
       // ===== IndexedDB Persistence =====
@@ -1539,12 +1602,10 @@
       }
 
       // ===== Vector-Grade Visible-Region PDF Renderer =====
-      // Renders ONLY the visible viewport rectangle at full scale * DPR so zooming to
-      // 100%, 400%, 1000%, or 4000% always executes PDF vector paths razor-sharply
-      // while keeping GPU canvas memory strictly bounded to screen size * DPR.
-      async function renderVectorViewport({ deck, pageNum, canvas, overlayCanvas, vw, vh, zoom, panX, panY, bg, strokes, prevTaskRef, genCheck }) {
+      async function renderVectorViewport({ targetWin, deck, pageNum, canvas, overlayCanvas, vw, vh, zoom, normPanX, normPanY, fitMode, bg, strokes, prevTaskRef, genCheck }) {
         if (!deck || !canvas || vw <= 2 || vh <= 2) return null;
-        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const win = targetWin || window;
+        const dpr = computeEffectiveDpr(win, vw, vh);
         const targetW = Math.round(vw * dpr);
         const targetH = Math.round(vh * dpr);
 
@@ -1552,22 +1613,25 @@
         if (genCheck && !genCheck()) return null;
 
         const baseVp = page.getViewport({ scale: 1 });
-        const fitScale = Math.min(vw / baseVp.width, vh / baseVp.height);
-        const scale = fitScale * zoom;
-        const fullW = baseVp.width * scale;
-        const fullH = baseVp.height * scale;
-        const ox = (vw - fullW) / 2 + panX;
-        const oy = (vh - fullH) / 2 + panY;
+        const { fitScale, fitW, fitH, fullW, fullH, maxNormX, maxNormY } =
+          computePanLimits(baseVp.width, baseVp.height, vw, vh, fitMode || 'contain', zoom);
 
-        // Offscreen double-buffer eliminates blank flicker during zoom/pan
-        const off = document.createElement('canvas');
+        const clampedPanX = clamp(normPanX || 0, -maxNormX, maxNormX);
+        const clampedPanY = clamp(normPanY || 0, -maxNormY, maxNormY);
+        const scale = fitScale * zoom;
+        const ox = (vw - fullW) / 2 + clampedPanX * fitW;
+        const oy = (vh - fullH) / 2 + clampedPanY * fitH;
+
+        // Offscreen double-buffer in the SAME window's document avoids flicker & cross-window bugs
+        const off = win.document.createElement('canvas');
         off.width = targetW;
         off.height = targetH;
         const offCtx = off.getContext('2d', { alpha: false });
+        offCtx.imageSmoothingEnabled = true;
+        offCtx.imageSmoothingQuality = 'high';
         offCtx.fillStyle = bg || '#d9dde2';
         offCtx.fillRect(0, 0, targetW, targetH);
 
-        // Clip strictly to the PDF page rectangle for clean white page edge
         offCtx.save();
         offCtx.beginPath();
         offCtx.rect(ox * dpr, oy * dpr, fullW * dpr, fullH * dpr);
@@ -1600,10 +1664,11 @@
           canvas.width = targetW;
           canvas.height = targetH;
         }
-        canvas.style.width = `${vw}px`;
-        canvas.style.height = `${vh}px`;
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
         canvas.style.transform = 'none';
-        const ctx = canvas.getContext('2d');
+
+        const ctx = canvas.getContext('2d', { alpha: false });
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(off, 0, 0);
 
@@ -1611,7 +1676,11 @@
           drawVectorOverlay(overlayCanvas, vw, vh, dpr, ox, oy, fullW, fullH, strokes || [], null);
         }
 
-        return { zoom, ox, oy, scale, fullW, fullH, baseW: baseVp.width, baseH: baseVp.height, vw, vh, fitScale };
+        return {
+          zoom, normPanX: clampedPanX, normPanY: clampedPanY, fitMode: fitMode || 'contain',
+          ox, oy, scale, fitW, fitH, fullW, fullH, baseW: baseVp.width, baseH: baseVp.height,
+          vw, vh, fitScale, dpr
+        };
       }
 
       function drawVectorOverlay(canvas, vw, vh, dpr, ox, oy, fullW, fullH, strokes, laserPt) {
@@ -1621,8 +1690,8 @@
           canvas.width = w;
           canvas.height = h;
         }
-        canvas.style.width = `${vw}px`;
-        canvas.style.height = `${vh}px`;
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
         const ctx = canvas.getContext('2d');
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, w, h);
@@ -1634,7 +1703,7 @@
             if (!st.pts || st.pts.length < 2) continue;
             ctx.beginPath();
             ctx.strokeStyle = st.color || '#c92a2a';
-            ctx.lineWidth = Math.max(1.5, (st.width || 0.0035) * fullW * dpr);
+            ctx.lineWidth = Math.max(1.5, (st.width || 0.0032) * fullW * dpr);
             st.pts.forEach((p, idx) => {
               const x = (ox + p.x * fullW) * dpr;
               const y = (oy + p.y * fullH) * dpr;
@@ -1645,28 +1714,31 @@
           }
         }
 
+        // Smaller, razor-sharp pinpoint laser
         if (laserPt) {
           const lx = (ox + laserPt.x * fullW) * dpr;
           const ly = (oy + laserPt.y * fullH) * dpr;
-          const r = 7 * dpr;
+          const r = Math.max(2.0, LASER_RADIUS_CSS * dpr);
           ctx.beginPath();
-          ctx.arc(lx, ly, r * 2.1, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(224, 49, 49, 0.25)';
+          ctx.arc(lx, ly, r * 1.9, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 42, 42, 0.24)';
           ctx.fill();
           ctx.beginPath();
           ctx.arc(lx, ly, r, 0, Math.PI * 2);
-          ctx.fillStyle = '#e03131';
+          ctx.fillStyle = '#ff2a2a';
           ctx.fill();
         }
       }
 
-      function applyInstantCssDelta(canvas, last, curZoom, curPanX, curPanY) {
+      // Only apply instant CSS delta during zoom/pan when viewport dimensions have NOT changed
+      function applyInstantCssDelta(canvas, last, curVw, curVh, curZoom, curNormPanX, curNormPanY) {
         if (!canvas || !last || !last.scale) return;
+        if (Math.abs(last.vw - curVw) > 2 || Math.abs(last.vh - curVh) > 2) return;
         const curScale = last.fitScale * curZoom;
         const fullW = last.baseW * curScale;
         const fullH = last.baseH * curScale;
-        const curOx = (last.vw - fullW) / 2 + curPanX;
-        const curOy = (last.vh - fullH) / 2 + curPanY;
+        const curOx = (curVw - fullW) / 2 + (curNormPanX || 0) * last.fitW;
+        const curOy = (curVh - fullH) / 2 + (curNormPanY || 0) * last.fitH;
         const k = curScale / last.scale;
         const dx = curOx - last.ox * k;
         const dy = curOy - last.oy * k;
@@ -1674,13 +1746,13 @@
         canvas.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
       }
 
-      // ===== Offscreen Preview Generator for Remote (decoupled from blacked-out Studio) =====
+      // Crisp Preview Generator for Remote (1200px so pinching in stays sharp on phones/tablets)
       async function getRemotePreviewJpeg(deck, pageNum) {
         const key = `${deck.id}_${pageNum}`;
         if (state.remotePreviewCache.has(key)) return state.remotePreviewCache.get(key);
         const page = await deck.pdfDoc.getPage(pageNum);
         const base = page.getViewport({ scale: 1 });
-        const scale = Math.min(2, 860 / base.width);
+        const scale = Math.min(2.5, 1200 / base.width);
         const vp = page.getViewport({ scale });
         const c = document.createElement('canvas');
         c.width = Math.round(vp.width);
@@ -1689,8 +1761,8 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, c.width, c.height);
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
-        const url = c.toDataURL('image/jpeg', 0.72);
-        if (state.remotePreviewCache.size > 24) {
+        const url = c.toDataURL('image/jpeg', 0.74);
+        if (state.remotePreviewCache.size > 20) {
           const first = state.remotePreviewCache.keys().next().value;
           state.remotePreviewCache.delete(first);
         }
@@ -1737,13 +1809,9 @@
         state.deckOrder = state.deckOrder.filter((x) => x !== id);
         await dbDelete(id);
         ['A', 'B'].forEach((sid) => {
-          if (state.screens[sid].deckId === id) {
-            state.screens[sid].deckId = null;
-            state.screens[sid].page = 1;
-            state.screens[sid].strokes = [];
-            state.screens[sid].zoom = 1;
-            state.screens[sid].panX = 0;
-            state.screens[sid].panY = 0;
+          const s = state.screens[sid];
+          if (s.deckId === id) {
+            s.deckId = null; s.page = 1; s.strokes = []; s.zoom = 1; s.panX = 0; s.panY = 0;
           }
         });
         for (const k of Array.from(state.remotePreviewCache.keys())) {
@@ -1842,8 +1910,7 @@
             const img = new Image();
             img.onload = () => {
               if (gen !== state.thumbGen) return;
-              c.width = img.width;
-              c.height = img.height;
+              c.width = img.width; c.height = img.height;
               c.getContext('2d').drawImage(img, 0, 0);
             };
             img.src = deck.thumbs.get(p);
@@ -1891,19 +1958,19 @@
 
         card.classList.toggle('detached', s.detached);
         card.classList.toggle('is-target', state.syncAll || state.activeTarget === sid);
+        vpEl.classList.toggle('can-pan', !s.detached && s.zoom > 1.01 && state.tool === 'none');
         $(`btnPin${sid}`).classList.toggle('active', s.pinned);
         $(`badgeFrozen${sid}`).classList.toggle('hidden', !s.pinned);
         $(`badgeZoom${sid}`).textContent = `${Math.round(s.zoom * 100)}%`;
-        $(`badgeZoom${sid}`).classList.toggle('hidden', s.zoom === 1);
+        $(`badgeZoom${sid}`).classList.toggle('hidden', s.zoom <= 1.01);
         $(`btnZoomReset${sid}`).textContent = `${Math.round(s.zoom * 100)}%`;
         $(`fileName${sid}`).textContent = deck ? deck.name : '—';
 
         const total = deck ? deck.numPages : 0;
-        const pageStr = deck ? `หน้า ${s.page} / ${total}` : 'หน้า 0 / 0';
-        $(`badgePage${sid}`).textContent = pageStr;
+        $(`badgePage${sid}`).textContent = deck ? `หน้า ${s.page} / ${total}` : 'หน้า 0 / 0';
         $(`masterPage${sid}`).textContent = deck ? `${s.page}/${total}` : '0/0';
 
-        // If detached, keep Studio preview pure black (no GPU/canvas rendering waste!)
+        // Pure black inside Desktop Studio when detached
         if (s.detached) {
           emptyEl.classList.add('hidden');
           canvas.width = 1; canvas.height = 1;
@@ -1922,6 +1989,7 @@
         const gen = ++s.renderGen;
         const taskRef = { task: s.renderTask };
         const res = await renderVectorViewport({
+          targetWin: window,
           deck,
           pageNum: s.page,
           canvas,
@@ -1929,24 +1997,29 @@
           vw: vpEl.clientWidth,
           vh: vpEl.clientHeight,
           zoom: s.zoom,
-          panX: s.panX,
-          panY: s.panY,
+          normPanX: s.panX,
+          normPanY: s.panY,
+          fitMode: 'contain',
           bg: '#d9dde2',
           strokes: s.strokes,
           prevTaskRef: taskRef,
           genCheck: () => gen === s.renderGen && !s.detached
         });
         s.renderTask = taskRef.task;
-        if (res) s.lastStudio = res;
+        if (res) {
+          s.lastStudio = res;
+          s.panX = res.normPanX;
+          s.panY = res.normPanY;
+        }
       }
 
-      function syncAllScreens() {
+      function syncAllScreens(opts = {}) {
         ['A', 'B'].forEach((sid) => {
           renderStudioScreen(sid);
           if (state.screens[sid].detached) {
-            scheduleProjectorRender(sid, true);
+            scheduleProjectorRender(sid, !opts.fast);
           }
-          pushScreenMetaToRemotes(sid);
+          if (!opts.skipRemote) pushScreenMetaToRemotes(sid);
         });
         updateGlobalUi();
       }
@@ -1961,7 +2034,7 @@
         $('btnReturnAll').classList.toggle('hidden', !anyDet);
         $('btnDetachA').classList.toggle('btn-active', state.screens.A.detached);
         $('btnDetachB').classList.toggle('btn-active', state.screens.B.detached);
-        const detLabel = state.screens.A.detached && state.screens.B.detached ? 'A+B'
+        const detLabel = state.screens.A.detached && state.screens.B.detached ? 'A + B (2 หน้าต่าง)'
           : state.screens.A.detached ? 'จอ A' : state.screens.B.detached ? 'จอ B' : 'ปิด';
         $('footerDetachText').textContent = `แยกหน้าจอ: ${detLabel}`;
         $('sharedNotes').style.fontSize = `${state.fontSize}px`;
@@ -1992,27 +2065,41 @@
         }
       }
 
-      // ===== Detached Vector Projector Window =====
+      // ===== Independent Detached Vector Projector Windows (1 Window per Screen) =====
       function getProjectorNodes(sid) {
-        const both = state.projWins.BOTH;
-        if (both && !both.closed && state.screens.A.detached && state.screens.B.detached) {
-          const pane = both.document.getElementById(`projPane${sid}`);
-          const canvas = both.document.getElementById(`projCanvas${sid}`);
-          const overlay = both.document.getElementById(`projOverlay${sid}`);
-          const pageBadge = both.document.getElementById(`projPage${sid}`);
-          const zoomBadge = both.document.getElementById(`projZoom${sid}`);
-          if (pane && canvas) return { win: both, pane, canvas, overlay, pageBadge, zoomBadge };
+        const win = state.projWins[sid];
+        if (!win || win.closed) return null;
+        const pane = win.document.getElementById('projPane');
+        const canvas = win.document.getElementById('projCanvas');
+        const overlay = win.document.getElementById('projOverlay');
+        const pageBadge = win.document.getElementById('projPage');
+        const zoomBadge = win.document.getElementById('projZoom');
+        const fitBtn = win.document.getElementById('projFitToggle');
+        const fsBtn = win.document.getElementById('projFsBtn');
+        if (!pane || !canvas) return null;
+        return { win, pane, canvas, overlay, pageBadge, zoomBadge, fitBtn, fsBtn };
+      }
+
+      function clearProjTimers(s) {
+        if (s.projTimers && s.projTimers.length) {
+          s.projTimers.forEach((t) => clearTimeout(t));
+          s.projTimers = [];
         }
-        const single = state.projWins[sid];
-        if (single && !single.closed) {
-          const pane = single.document.getElementById(`projPane${sid}`);
-          const canvas = single.document.getElementById(`projCanvas${sid}`);
-          const overlay = single.document.getElementById(`projOverlay${sid}`);
-          const pageBadge = single.document.getElementById(`projPage${sid}`);
-          const zoomBadge = single.document.getElementById(`projZoom${sid}`);
-          if (pane && canvas) return { win: single, pane, canvas, overlay, pageBadge, zoomBadge };
+      }
+
+      function scheduleProjectorSettlingRenders(sid) {
+        const s = state.screens[sid];
+        clearProjTimers(s);
+        // Immediate + RAF + settling timeouts so OS fullscreen transitions ALWAYS end razor-sharp & edge-to-edge
+        scheduleProjectorRender(sid, true);
+        const n = getProjectorNodes(sid);
+        if (n && n.win) {
+          n.win.requestAnimationFrame(() => scheduleProjectorRender(sid, true));
         }
-        return null;
+        [100, 260, 520].forEach((ms) => {
+          const id = setTimeout(() => { if (s.detached) scheduleProjectorRender(sid, true); }, ms);
+          s.projTimers.push(id);
+        });
       }
 
       function scheduleProjectorRender(sid, immediate = false) {
@@ -2022,15 +2109,33 @@
         const deck = state.decks.get(s.deckId);
         if (nodes.pageBadge) nodes.pageBadge.textContent = deck ? `จอ ${sid} · ${s.page}/${deck.numPages}` : `จอ ${sid} · —`;
         if (nodes.zoomBadge) nodes.zoomBadge.textContent = `${Math.round(s.zoom * 100)}%`;
+        if (nodes.fitBtn) {
+          const isCover = s.fitMode === 'cover';
+          nodes.fitBtn.textContent = isCover ? 'พอดีหน้า' : 'เต็มขอบ';
+          nodes.fitBtn.classList.toggle('is-active', isCover);
+        }
+        if (nodes.fsBtn) {
+          const isFs = Boolean(nodes.win.document.fullscreenElement || nodes.win.document.webkitFullscreenElement);
+          nodes.fsBtn.textContent = isFs ? 'ออกเต็มจอ' : 'เต็มจอ';
+        }
 
         clearTimeout(s.projDebounce);
         const run = async () => {
           if (!s.detached) return;
           const n = getProjectorNodes(sid);
           if (!n) return;
+          const rect = n.pane.getBoundingClientRect();
+          const vw = Math.round(rect.width || n.win.innerWidth);
+          const vh = Math.round(rect.height || n.win.innerHeight);
           const d = state.decks.get(s.deckId);
           if (!d) {
-            const ctx = n.canvas.getContext('2d');
+            const dpr = computeEffectiveDpr(n.win, vw, vh);
+            n.canvas.width = Math.round(vw * dpr);
+            n.canvas.height = Math.round(vh * dpr);
+            n.canvas.style.width = '100%';
+            n.canvas.style.height = '100%';
+            n.canvas.style.transform = 'none';
+            const ctx = n.canvas.getContext('2d', { alpha: false });
             ctx.fillStyle = '#000';
             ctx.fillRect(0, 0, n.canvas.width, n.canvas.height);
             return;
@@ -2038,67 +2143,98 @@
           const gen = ++s.projGen;
           const taskRef = { task: s.projTask };
           const res = await renderVectorViewport({
+            targetWin: n.win,
             deck: d,
             pageNum: s.page,
             canvas: n.canvas,
             overlayCanvas: n.overlay,
-            vw: n.pane.clientWidth,
-            vh: n.pane.clientHeight,
+            vw,
+            vh,
             zoom: s.zoom,
-            panX: s.panX,
-            panY: s.panY,
+            normPanX: s.panX,
+            normPanY: s.panY,
+            fitMode: s.fitMode,
             bg: '#000000',
             strokes: s.strokes,
             prevTaskRef: taskRef,
             genCheck: () => gen === s.projGen && s.detached
           });
           s.projTask = taskRef.task;
-          if (res) s.projLast = res;
+          if (res) {
+            s.projLast = res;
+            s.panX = res.normPanX;
+            s.panY = res.normPanY;
+          }
         };
 
-        if (immediate) run();
-        else {
-          applyInstantCssDelta(nodes.canvas, s.projLast, s.zoom, s.panX, s.panY);
-          s.projDebounce = setTimeout(run, 85);
+        if (immediate) {
+          run();
+        } else {
+          const rect = nodes.pane.getBoundingClientRect();
+          applyInstantCssDelta(nodes.canvas, s.projLast, Math.round(rect.width), Math.round(rect.height), s.zoom, s.panX, s.panY);
+          s.projDebounce = setTimeout(run, 75);
         }
       }
 
-      function buildProjectorHtml(screens) {
-        const isBoth = screens.length === 2;
-        const panes = screens.map((sid) => `
-          <div id="projPane${sid}" class="proj-pane">
-            <canvas id="projCanvas${sid}" class="proj-canvas"></canvas>
-            <canvas id="projOverlay${sid}" class="proj-canvas proj-overlay"></canvas>
-            <div class="proj-hud">
-              <span id="projPage${sid}" class="proj-pill">จอ ${sid}</span>
-              <button type="button" data-act="prev" data-scr="${sid}">◀</button>
-              <button type="button" data-act="next" data-scr="${sid}">▶</button>
-              <button type="button" data-act="zout" data-scr="${sid}">−</button>
-              <button type="button" data-act="zfit" data-scr="${sid}"><span id="projZoom${sid}">100%</span></button>
-              <button type="button" data-act="zin" data-scr="${sid}">+</button>
-              <button type="button" data-act="fs" data-scr="${sid}">เต็มจอ</button>
-            </div>
-          </div>`).join('');
-
+      function buildSingleProjectorHtml(sid) {
         return `<!doctype html><html lang="th"><head><meta charset="utf-8" />
-          <title>SlideDeck Pro — Vector Projector (${screens.join('+')})</title>
+          <title>SlideDeck Pro — จอ ${sid}</title>
           <style>
             *{box-sizing:border-box;margin:0;padding:0}
-            html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:'Inter','Noto Sans Thai',sans-serif;color:#f8f9fa}
-            .grid{display:grid;grid-template-columns:${isBoth ? '1fr 1fr' : '1fr'};width:100%;height:100%;gap:${isBoth ? '2px' : '0'};background:#1f2329}
-            .proj-pane{position:relative;background:#000;overflow:hidden;cursor:grab;touch-action:none;user-select:none}
+            html,body{width:100vw;height:100vh;background:#000;overflow:hidden;font-family:'Inter','Noto Sans Thai',sans-serif;color:#f8f9fa}
+            html:fullscreen,html:-webkit-full-screen,body:fullscreen,body:-webkit-full-screen{width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;background:#000!important;overflow:hidden!important}
+            .proj-pane{position:fixed;inset:0;width:100vw;height:100vh;background:#000;overflow:hidden;cursor:grab;touch-action:none;user-select:none}
             .proj-pane.drag{cursor:grabbing}
-            .proj-canvas{position:absolute;left:0;top:0;display:block}
+            .proj-canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
             .proj-overlay{pointer-events:none;z-index:4}
-            .proj-hud{position:absolute;left:12px;bottom:12px;z-index:10;display:flex;align-items:center;gap:5px;opacity:0;transition:opacity 0.2s ease;background:rgba(17,19,22,0.82);padding:5px 7px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);backdrop-filter:blur(6px)}
+            .proj-hud{position:fixed;left:14px;bottom:14px;z-index:10;display:flex;align-items:center;gap:5px;opacity:0;transition:opacity 0.2s ease;background:rgba(17,19,22,0.84);padding:6px 8px;border-radius:11px;border:1px solid rgba(255,255,255,0.16);backdrop-filter:blur(8px)}
             .proj-pane:hover .proj-hud, body.show-hud .proj-hud{opacity:1}
-            .proj-pill{font-size:11.5px;font-weight:700;padding:0 6px;font-variant-numeric:tabular-nums}
-            button{height:28px;min-width:30px;padding:0 8px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:12px;font-weight:600;cursor:pointer}
-            button:hover{background:rgba(255,255,255,0.2)}
-          </style></head><body><div class="grid">${panes}</div></body></html>`;
+            .proj-pill{font-size:11.5px;font-weight:700;padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+            .proj-sep{width:1px;height:18px;background:rgba(255,255,255,0.18);margin:0 2px}
+            button{height:28px;min-width:30px;padding:0 9px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.09);color:#fff;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+            button:hover{background:rgba(255,255,255,0.22)}
+            button.is-active{background:#f8f9fa;color:#111316;border-color:#f8f9fa}
+          </style></head><body>
+          <div id="projPane" class="proj-pane">
+            <canvas id="projCanvas" class="proj-canvas"></canvas>
+            <canvas id="projOverlay" class="proj-canvas proj-overlay"></canvas>
+            <div class="proj-hud">
+              <span id="projPage" class="proj-pill">จอ ${sid}</span>
+              <button type="button" data-act="prev" title="หน้าก่อนหน้า">◀</button>
+              <button type="button" data-act="next" title="หน้าถัดไป">▶</button>
+              <span class="proj-sep"></span>
+              <button type="button" data-act="zout" title="ซูมออก">−</button>
+              <button type="button" data-act="zfit" title="รีเซ็ต 100%"><span id="projZoom">100%</span></button>
+              <button type="button" data-act="zin" title="ซูมเข้า">+</button>
+              <span class="proj-sep"></span>
+              <button id="projFitToggle" type="button" data-act="fitmode" title="สลับระหว่าง พอดีหน้า / เต็มขอบไร้ขอบดำ (C)">เต็มขอบ</button>
+              <button id="projFsBtn" type="button" data-act="fs" title="เต็มจอ (F)">เต็มจอ</button>
+            </div>
+          </div></body></html>`;
       }
 
-      function attachProjectorHandlers(win, screens) {
+      function toggleProjectorFullscreen(win) {
+        const doc = win.document;
+        const el = doc.documentElement;
+        if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (req) {
+            const p = req.call(el);
+            if (p && p.catch) p.catch(() => {});
+          }
+        } else {
+          const ex = doc.exitFullscreen || doc.webkitExitFullscreen;
+          if (ex) {
+            const p = ex.call(doc);
+            if (p && p.catch) p.catch(() => {});
+          }
+        }
+      }
+
+      function attachSingleProjectorHandlers(win, sid) {
+        const pane = win.document.getElementById('projPane');
+        if (!pane) return;
+
         let hudTimer = null;
         const wakeHud = () => {
           win.document.body.classList.add('show-hud');
@@ -2107,156 +2243,228 @@
         };
         win.addEventListener('pointermove', wakeHud);
 
+        const toggleFitMode = () => {
+          const s = state.screens[sid];
+          s.fitMode = s.fitMode === 'cover' ? 'contain' : 'cover';
+          s.panX = 0;
+          s.panY = 0;
+          scheduleProjectorRender(sid, true);
+        };
+
         win.document.querySelectorAll('button[data-act]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const act = btn.dataset.act;
-            const sid = btn.dataset.scr;
             const s = state.screens[sid];
             if (act === 'prev') stepScreen(sid, -1);
             else if (act === 'next') stepScreen(sid, 1);
-            else if (act === 'zin') { s.zoom = clamp(Number((s.zoom * 1.4).toFixed(2)), 1, 40); scheduleProjectorRender(sid, true); updateGlobalUi(); }
-            else if (act === 'zout') { s.zoom = clamp(Number((s.zoom / 1.4).toFixed(2)), 1, 40); if (s.zoom <= 1.01) { s.zoom = 1; s.panX = 0; s.panY = 0; } scheduleProjectorRender(sid, true); updateGlobalUi(); }
-            else if (act === 'zfit') { s.zoom = 1; s.panX = 0; s.panY = 0; scheduleProjectorRender(sid, true); updateGlobalUi(); }
-            else if (act === 'fs') {
-              if (!win.document.fullscreenElement) win.document.documentElement.requestFullscreen?.();
-              else win.document.exitFullscreen?.();
+            else if (act === 'zin') {
+              s.zoom = clamp(Number((s.zoom * 1.4).toFixed(2)), 1, MAX_ZOOM);
+              scheduleProjectorRender(sid, true);
+              updateGlobalUi();
+            } else if (act === 'zout') {
+              s.zoom = clamp(Number((s.zoom / 1.4).toFixed(2)), 1, MAX_ZOOM);
+              if (s.zoom <= 1.01) { s.zoom = 1; s.panX = 0; s.panY = 0; }
+              scheduleProjectorRender(sid, true);
+              updateGlobalUi();
+            } else if (act === 'zfit') {
+              s.zoom = 1; s.panX = 0; s.panY = 0;
+              scheduleProjectorRender(sid, true);
+              updateGlobalUi();
+            } else if (act === 'fitmode') {
+              toggleFitMode();
+            } else if (act === 'fs') {
+              toggleProjectorFullscreen(win);
             }
           });
         });
 
-        screens.forEach((sid) => {
-          const pane = win.document.getElementById(`projPane${sid}`);
-          if (!pane) return;
-          let dragging = false, sx = 0, sy = 0, spx = 0, spy = 0;
+        // Cursor-centered Acrobat-style Vector Zoom
+        pane.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          wakeHud();
+          const s = state.screens[sid];
+          const rect = pane.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          const last = s.projLast;
+          const factor = e.deltaY < 0 ? 1.24 : 1 / 1.24;
+          const newZoom = clamp(Number((s.zoom * factor).toFixed(3)), 1, MAX_ZOOM);
 
-          // Cursor-centered Acrobat-style Vector Zoom
-          pane.addEventListener('wheel', (e) => {
-            e.preventDefault();
-            wakeHud();
-            const s = state.screens[sid];
-            const rect = pane.getBoundingClientRect();
-            const mx = e.clientX - rect.left;
-            const my = e.clientY - rect.top;
-            const last = s.projLast;
-            const factor = e.deltaY < 0 ? 1.22 : 1 / 1.22;
-            const newZoom = clamp(Number((s.zoom * factor).toFixed(3)), 1, 40);
-
-            if (last && last.fitScale) {
-              const oldScale = last.fitScale * s.zoom;
-              const oldOx = (rect.width - last.baseW * oldScale) / 2 + s.panX;
-              const oldOy = (rect.height - last.baseH * oldScale) / 2 + s.panY;
-              const u = (mx - oldOx) / (last.baseW * oldScale);
-              const v = (my - oldOy) / (last.baseH * oldScale);
-              const newScale = last.fitScale * newZoom;
-              if (newZoom <= 1.001) {
-                s.zoom = 1; s.panX = 0; s.panY = 0;
-              } else {
-                s.zoom = newZoom;
-                s.panX = mx - u * last.baseW * newScale - (rect.width - last.baseW * newScale) / 2;
-                s.panY = my - v * last.baseH * newScale - (rect.height - last.baseH * newScale) / 2;
-              }
+          if (last && last.fitW && last.fitH) {
+            const oldFullW = last.fitW * s.zoom;
+            const oldFullH = last.fitH * s.zoom;
+            const oldOx = (rect.width - oldFullW) / 2 + s.panX * last.fitW;
+            const oldOy = (rect.height - oldFullH) / 2 + s.panY * last.fitH;
+            const u = (mx - oldOx) / oldFullW;
+            const v = (my - oldOy) / oldFullH;
+            const newFullW = last.fitW * newZoom;
+            const newFullH = last.fitH * newZoom;
+            if (newZoom <= 1.005 && s.fitMode === 'contain') {
+              s.zoom = 1; s.panX = 0; s.panY = 0;
             } else {
               s.zoom = newZoom;
+              const newOx = mx - u * newFullW;
+              const newOy = my - v * newFullH;
+              const lim = computePanLimits(last.baseW, last.baseH, rect.width, rect.height, s.fitMode, s.zoom);
+              s.panX = clamp((newOx - (rect.width - newFullW) / 2) / last.fitW, -lim.maxNormX, lim.maxNormX);
+              s.panY = clamp((newOy - (rect.height - newFullH) / 2) / last.fitH, -lim.maxNormY, lim.maxNormY);
             }
-            scheduleProjectorRender(sid, false);
-            $(`badgeZoom${sid}`).textContent = `${Math.round(s.zoom * 100)}%`;
-            $(`btnZoomReset${sid}`).textContent = `${Math.round(s.zoom * 100)}%`;
-          }, { passive: false });
+          } else {
+            s.zoom = newZoom;
+          }
+          scheduleProjectorRender(sid, false);
+          $(`badgeZoom${sid}`).textContent = `${Math.round(s.zoom * 100)}%`;
+          $(`badgeZoom${sid}`).classList.toggle('hidden', s.zoom <= 1.01);
+          $(`btnZoomReset${sid}`).textContent = `${Math.round(s.zoom * 100)}%`;
+        }, { passive: false });
 
-          pane.addEventListener('dblclick', () => {
-            const s = state.screens[sid];
-            if (s.zoom > 1.1) { s.zoom = 1; s.panX = 0; s.panY = 0; }
-            else { s.zoom = 2.5; }
-            scheduleProjectorRender(sid, true);
-          });
+        pane.addEventListener('dblclick', (e) => {
+          if (e.target.closest('button')) return;
+          const s = state.screens[sid];
+          if (s.zoom > 1.1) { s.zoom = 1; s.panX = 0; s.panY = 0; }
+          else s.zoom = 2.5;
+          scheduleProjectorRender(sid, true);
+        });
 
-          pane.addEventListener('pointerdown', (e) => {
-            if (e.target.closest('button')) return;
-            dragging = true;
-            pane.classList.add('drag');
-            sx = e.clientX; sy = e.clientY;
-            spx = state.screens[sid].panX; spy = state.screens[sid].panY;
-          });
-          win.addEventListener('pointermove', (e) => {
-            if (!dragging) return;
-            const s = state.screens[sid];
-            s.panX = spx + (e.clientX - sx);
-            s.panY = spy + (e.clientY - sy);
-            scheduleProjectorRender(sid, false);
-          });
-          win.addEventListener('pointerup', () => {
-            if (!dragging) return;
-            dragging = false;
-            pane.classList.remove('drag');
-            scheduleProjectorRender(sid, true);
-          });
+        let dragging = false, sx = 0, sy = 0, spx = 0, spy = 0;
+        pane.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          dragging = true;
+          pane.classList.add('drag');
+          sx = e.clientX; sy = e.clientY;
+          spx = state.screens[sid].panX; spy = state.screens[sid].panY;
+        });
+        win.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const s = state.screens[sid];
+          const last = s.projLast;
+          if (!last || !last.fitW || !last.fitH) return;
+          const rect = pane.getBoundingClientRect();
+          const lim = computePanLimits(last.baseW, last.baseH, rect.width, rect.height, s.fitMode, s.zoom);
+          s.panX = clamp(spx + (e.clientX - sx) / last.fitW, -lim.maxNormX, lim.maxNormX);
+          s.panY = clamp(spy + (e.clientY - sy) / last.fitH, -lim.maxNormY, lim.maxNormY);
+          scheduleProjectorRender(sid, false);
+        });
+        win.addEventListener('pointerup', () => {
+          if (!dragging) return;
+          dragging = false;
+          pane.classList.remove('drag');
+          scheduleProjectorRender(sid, true);
         });
 
         win.addEventListener('keydown', (e) => {
-          const target = screens[0];
-          if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); stepScreen(target, 1); }
-          else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stepScreen(target, -1); }
-          else if (e.key === 'f' || e.key === 'F') {
-            if (!win.document.fullscreenElement) win.document.documentElement.requestFullscreen?.();
-            else win.document.exitFullscreen?.();
-          } else if (e.key === '0') {
-            screens.forEach((sid) => { state.screens[sid].zoom = 1; state.screens[sid].panX = 0; state.screens[sid].panY = 0; scheduleProjectorRender(sid, true); });
+          if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); stepScreen(sid, 1); }
+          else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stepScreen(sid, -1); }
+          else if (e.key === 'f' || e.key === 'F') { toggleProjectorFullscreen(win); }
+          else if (e.key === 'c' || e.key === 'C') { toggleFitMode(); }
+          else if (e.key === '0') {
+            const s = state.screens[sid]; s.zoom = 1; s.panX = 0; s.panY = 0;
+            scheduleProjectorRender(sid, true);
           } else if (e.key === '+' || e.key === '=') {
-            screens.forEach((sid) => { state.screens[sid].zoom = clamp(state.screens[sid].zoom * 1.35, 1, 40); scheduleProjectorRender(sid, true); });
+            const s = state.screens[sid]; s.zoom = clamp(s.zoom * 1.35, 1, MAX_ZOOM);
+            scheduleProjectorRender(sid, true);
           } else if (e.key === '-') {
-            screens.forEach((sid) => { state.screens[sid].zoom = clamp(state.screens[sid].zoom / 1.35, 1, 40); if (state.screens[sid].zoom <= 1.01) { state.screens[sid].zoom = 1; state.screens[sid].panX = 0; state.screens[sid].panY = 0; } scheduleProjectorRender(sid, true); });
+            const s = state.screens[sid]; s.zoom = clamp(s.zoom / 1.35, 1, MAX_ZOOM);
+            if (s.zoom <= 1.01) { s.zoom = 1; s.panX = 0; s.panY = 0; }
+            scheduleProjectorRender(sid, true);
           }
         });
 
-        win.addEventListener('resize', () => screens.forEach((sid) => scheduleProjectorRender(sid, false)));
+        // Fullscreen + ResizeObserver guarantee razor-sharp full viewport rendering after ANY size/monitor change
+        const onFsOrResize = () => scheduleProjectorSettlingRenders(sid);
+        win.document.addEventListener('fullscreenchange', onFsOrResize);
+        win.document.addEventListener('webkitfullscreenchange', onFsOrResize);
+        win.addEventListener('resize', onFsOrResize);
+
+        if (state.projObservers[sid]) {
+          try { state.projObservers[sid].disconnect(); } catch (_) {}
+        }
+        if ('ResizeObserver' in win) {
+          const ro = new win.ResizeObserver(() => scheduleProjectorRender(sid, true));
+          ro.observe(pane);
+          state.projObservers[sid] = ro;
+        }
+
         win.addEventListener('beforeunload', () => {
-          screens.forEach((sid) => { state.screens[sid].detached = false; });
-          if (screens.length === 2) state.projWins.BOTH = null;
-          else state.projWins[screens[0]] = null;
+          clearProjTimers(state.screens[sid]);
+          if (state.projObservers[sid]) {
+            try { state.projObservers[sid].disconnect(); } catch (_) {}
+            state.projObservers[sid] = null;
+          }
+          state.screens[sid].detached = false;
+          state.projWins[sid] = null;
           syncAllScreens();
-          logActivity(`ปิดหน้าต่างแยกจอ ${screens.join('+')}`);
+          logActivity(`ปิดหน้าต่างแยกจอ ${sid}`);
         });
       }
 
-      function detachScreens(screens) {
-        const key = screens.length === 2 ? 'BOTH' : screens[0];
-        if (key === 'BOTH') {
-          ['A', 'B'].forEach((id) => {
-            if (state.projWins[id] && !state.projWins[id].closed) { state.projWins[id].close(); state.projWins[id] = null; }
-          });
-        } else if (state.projWins.BOTH && !state.projWins.BOTH.closed) {
-          state.projWins.BOTH.close(); state.projWins.BOTH = null;
+      function openSingleProjector(sid, opts = {}) {
+        const existing = state.projWins[sid];
+        if (existing && !existing.closed) {
+          existing.focus();
+          return true;
         }
-
-        const win = window.open('', `SlideDeckProj_${key}`, 'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no');
-        if (!win) {
-          toast('เบราว์เซอร์บล็อกป๊อปอัป กรุณาอนุญาตหน้าต่างแยก');
-          return;
-        }
-        state.projWins[key] = win;
+        const left = opts.left ?? (sid === 'A' ? 40 : 180);
+        const top = opts.top ?? (sid === 'A' ? 40 : 100);
+        const win = window.open(
+          '',
+          `SlideDeckProj_${sid}`,
+          `width=1120,height=640,left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no,resizable=yes`
+        );
+        if (!win) return false;
+        state.projWins[sid] = win;
         win.document.open();
-        win.document.write(buildProjectorHtml(screens));
+        win.document.write(buildSingleProjectorHtml(sid));
         win.document.close();
-        screens.forEach((sid) => { state.screens[sid].detached = true; });
-        attachProjectorHandlers(win, screens);
+        state.screens[sid].detached = true;
+        attachSingleProjectorHandlers(win, sid);
+        scheduleProjectorSettlingRenders(sid);
+        return true;
+      }
+
+      function detachScreens(screens) {
+        const opened = [];
+        const blocked = [];
+        // Synchronous window.open calls inside the click gesture produce 2 distinct independent windows
+        screens.forEach((sid, idx) => {
+          const ok = openSingleProjector(sid, {
+            left: sid === 'A' ? 40 : 200,
+            top: sid === 'A' ? 40 : 110
+          });
+          if (ok) opened.push(sid);
+          else blocked.push(sid);
+        });
+
         syncAllScreens();
-        win.focus();
-        logActivity(`แยกหน้าจอ ${screens.join(' + ')} (Studio เป็นจอดำ)`);
-        toast(`แยกจอ ${screens.join('+')} แล้ว — Studio เปลี่ยนเป็นจอดำ`);
+        if (opened.length) {
+          const lastWin = state.projWins[opened[opened.length - 1]];
+          lastWin?.focus();
+          logActivity(`แยกหน้าต่างจอ ${opened.join(' และ ')} (Studio เป็นจอดำ)`);
+        }
+        if (blocked.length && opened.length) {
+          toast(`เปิดจอ ${opened.join(', ')} แล้ว แต่เบราว์เซอร์บล็อกหน้าต่างจอ ${blocked.join(', ')} — กรุณาอนุญาต Pop-up แล้วกดแยกจอ ${blocked.join(', ')}`);
+        } else if (blocked.length) {
+          toast('เบราว์เซอร์บล็อกป๊อปอัป กรุณาอนุญาต Pop-up สำหรับเว็บนี้');
+        } else {
+          toast(opened.length === 2
+            ? 'แยกเป็น 2 หน้าต่างอิสระแล้ว (A และ B) — Studio เป็นจอดำ'
+            : `แยกจอ ${opened[0]} แล้ว — Studio เป็นจอดำ`);
+        }
       }
 
       function returnScreens(screens) {
         screens.forEach((sid) => {
+          clearProjTimers(state.screens[sid]);
           state.screens[sid].detached = false;
+          if (state.projObservers[sid]) {
+            try { state.projObservers[sid].disconnect(); } catch (_) {}
+            state.projObservers[sid] = null;
+          }
           if (state.projWins[sid] && !state.projWins[sid].closed) {
             state.projWins[sid].close();
-            state.projWins[sid] = null;
           }
+          state.projWins[sid] = null;
         });
-        if (!state.screens.A.detached && !state.screens.B.detached && state.projWins.BOTH && !state.projWins.BOTH.closed) {
-          state.projWins.BOTH.close();
-          state.projWins.BOTH = null;
-        }
         syncAllScreens();
         logActivity(`ดึงภาพจอ ${screens.join('+')} กลับ Studio`);
       }
@@ -2366,6 +2574,8 @@
             total: deck ? deck.numPages : 0,
             pinned: s.pinned,
             zoom: s.zoom,
+            panX: s.panX,
+            panY: s.panY,
             img
           });
         }
@@ -2394,15 +2604,40 @@
           state.syncAll = Boolean(msg.value);
           updateGlobalUi();
         } else if (msg.type === 'ZOOM') {
-          const s = state.screens[msg.screen || 'A'];
-          if (msg.reset) { s.zoom = 1; s.panX = 0; s.panY = 0; }
-          else s.zoom = clamp(Number((s.zoom + (msg.delta || 0)).toFixed(2)), 1, 20);
-          syncAllScreens();
+          const sid = msg.screen || 'A';
+          const s = state.screens[sid];
+          if (msg.reset) {
+            s.zoom = 1; s.panX = 0; s.panY = 0;
+          } else if (typeof msg.zoom === 'number') {
+            s.zoom = clamp(Number(msg.zoom.toFixed(3)), 1, MAX_ZOOM);
+            if (typeof msg.panX === 'number') s.panX = msg.panX;
+            if (typeof msg.panY === 'number') s.panY = msg.panY;
+            if (s.zoom <= 1.01) { s.zoom = 1; s.panX = 0; s.panY = 0; }
+          } else {
+            s.zoom = clamp(Number((s.zoom + (msg.delta || 0)).toFixed(2)), 1, MAX_ZOOM);
+            if (s.zoom <= 1.01) { s.zoom = 1; s.panX = 0; s.panY = 0; }
+          }
+          // Fast smooth update while pinching, crisp vector re-render on final event
+          const fast = Boolean(msg.fast);
+          if (!s.detached) renderStudioScreen(sid);
+          else scheduleProjectorRender(sid, !fast);
+          $(`badgeZoom${sid}`).textContent = `${Math.round(s.zoom * 100)}%`;
+          $(`badgeZoom${sid}`).classList.toggle('hidden', s.zoom <= 1.01);
+          $(`btnZoomReset${sid}`).textContent = `${Math.round(s.zoom * 100)}%`;
+          if (!fast) pushScreenMetaToRemotes(sid);
+        } else if (msg.type === 'PAN') {
+          const sid = msg.screen || 'A';
+          const s = state.screens[sid];
+          if (typeof msg.panX === 'number') s.panX = msg.panX;
+          if (typeof msg.panY === 'number') s.panY = msg.panY;
+          const fast = Boolean(msg.fast);
+          if (!s.detached) renderStudioScreen(sid);
+          else scheduleProjectorRender(sid, !fast);
         } else if (msg.type === 'LASER') {
           const sid = msg.screen || 'A';
-          const pt = msg.pt; // { x, y } or null
+          const pt = msg.pt;
           const dot = $(`laser${sid}`);
-          if (dot && state.screens[sid].lastStudio.fullW && pt && !state.screens[sid].detached) {
+          if (dot && state.screens[sid].lastStudio?.fullW && pt && !state.screens[sid].detached) {
             const ls = state.screens[sid].lastStudio;
             dot.style.display = 'block';
             dot.style.left = `${ls.ox + pt.x * ls.fullW}px`;
@@ -2410,11 +2645,10 @@
           } else if (dot) {
             dot.style.display = 'none';
           }
-          // Mirror laser straight onto detached Vector Projector!
           const pn = getProjectorNodes(sid);
           const pl = state.screens[sid].projLast;
-          if (pn && pn.overlay && pl.fullW) {
-            const dpr = Math.min(pn.win.devicePixelRatio || 1, 3);
+          if (pn && pn.overlay && pl?.fullW) {
+            const dpr = pl.dpr || computeEffectiveDpr(pn.win, pl.vw, pl.vh);
             drawVectorOverlay(pn.overlay, pl.vw, pl.vh, dpr, pl.ox, pl.oy, pl.fullW, pl.fullH, state.screens[sid].strokes, pt);
           }
         } else if (msg.type === 'NOTE_UPDATE') {
@@ -2426,19 +2660,56 @@
         }
       }
 
-      // ===== Remote Client UI & Peer Connection =====
+      // ===== Remote Client UI + Full Pinch-to-Zoom / Pan / Double-Tap / Laser =====
+      function getRmFittedRect(card, img) {
+        const box = card.getBoundingClientRect();
+        const natW = img.naturalWidth || 16;
+        const natH = img.naturalHeight || 9;
+        const scale = Math.min(box.width / natW, box.height / natH);
+        const fitW = Math.max(1, natW * scale);
+        const fitH = Math.max(1, natH * scale);
+        return { box, fitW, fitH, offsetX: (box.width - fitW) / 2, offsetY: (box.height - fitH) / 2 };
+      }
+
+      function applyRmPaneTransform(sid) {
+        const p = state.rmPanes[sid];
+        const img = $(`rmImg${sid}`);
+        const card = $(`rmCard${sid}`);
+        const zBadge = $(`rmZoomBadge${sid}`);
+        if (!img || !card) return;
+        if (!Number.isFinite(p.zoom) || p.zoom <= 1.01) {
+          p.zoom = 1;
+          p.panX = 0;
+          p.panY = 0;
+          img.style.transform = '';
+          if (zBadge) zBadge.classList.add('hidden');
+          return;
+        }
+        const { fitW, fitH } = getRmFittedRect(card, img);
+        const maxPan = Math.max(0, (p.zoom - 1) / 2);
+        p.panX = clamp(p.panX || 0, -maxPan, maxPan);
+        p.panY = clamp(p.panY || 0, -maxPan, maxPan);
+        img.style.transform = `translate(${p.panX * fitW}px, ${p.panY * fitH}px) scale(${p.zoom})`;
+        if (zBadge) {
+          zBadge.textContent = `${Math.round(p.zoom * 100)}%`;
+          zBadge.classList.remove('hidden');
+        }
+      }
+
       function buildRemotePanes() {
         const wrap = $('rmPanesWrap');
         wrap.innerHTML = ['A', 'B'].map((sid) => `
           <div class="rm-row">
             <div id="rmCard${sid}" class="rm-preview ${sid === 'A' ? 'target' : ''}" data-scr="${sid}">
-              <img id="rmImg${sid}" class="hidden" alt="จอ ${sid}" />
+              <img id="rmImg${sid}" class="hidden" alt="จอ ${sid}" draggable="false" />
               <div id="rmEmpty${sid}" class="rm-empty">ยังไม่มีสไลด์ในจอ ${sid}</div>
               <div class="rm-chip-tl">
                 <span class="rm-badge">จอ ${sid}</span>
                 <span id="rmPinBadge${sid}" class="rm-badge rm-badge-pin hidden">ปักหมุด</span>
               </div>
               <span id="rmPage${sid}" class="rm-chip-bl tabular">หน้า 0 / 0</span>
+              <button id="rmZoomBadge${sid}" class="rm-zoom-badge tabular hidden" type="button" title="แตะเพื่อรีเซ็ต 100%">100%</button>
+              <div id="rmLaser${sid}" class="rm-laser-dot"></div>
               <button id="rmMore${sid}" class="rm-more-btn" type="button" aria-label="ตัวเลือกจอ ${sid}">⋯</button>
               <div id="rmPop${sid}" class="rm-popover hidden">
                 <div style="display:flex;gap:4px;">
@@ -2460,42 +2731,213 @@
           $(`rmNext${sid}`).addEventListener('click', () => { navigator.vibrate?.(12); sendRm({ type: 'STEP', screen: sid, delta: 1 }); });
           $(`rmMore${sid}`).addEventListener('click', (e) => {
             e.stopPropagation();
-            const p = $(`rmPop${sid}`);
-            p.classList.toggle('hidden');
+            $(`rmPop${sid}`).classList.toggle('hidden');
           });
+          $(`rmZoomBadge${sid}`).addEventListener('click', (e) => {
+            e.stopPropagation();
+            const p = state.rmPanes[sid];
+            p.zoom = 1; p.panX = 0; p.panY = 0;
+            applyRmPaneTransform(sid);
+            sendRm({ type: 'ZOOM', screen: sid, reset: true });
+          });
+
           const card = $(`rmCard${sid}`);
-          let startX = 0, draggingLaser = false;
-          card.addEventListener('pointerdown', (e) => {
+          const img = $(`rmImg${sid}`);
+          const rmLaserDot = $(`rmLaser${sid}`);
+
+          const sendLaserAt = (clientX, clientY) => {
+            const rect = img.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const x = clamp((clientX - rect.left) / rect.width, 0, 1);
+            const y = clamp((clientY - rect.top) / rect.height, 0, 1);
+            const cardRect = card.getBoundingClientRect();
+            rmLaserDot.style.display = 'block';
+            rmLaserDot.style.left = `${rect.left - cardRect.left + x * rect.width}px`;
+            rmLaserDot.style.top = `${rect.top - cardRect.top + y * rect.height}px`;
+            sendRm({ type: 'LASER', screen: sid, pt: { x, y } });
+          };
+          const stopLaser = () => {
+            rmLaserDot.style.display = 'none';
+            sendRm({ type: 'LASER', screen: sid, pt: null });
+          };
+
+          let pinch = null, pan = null, swipe = null, lastTap = 0, lastSendTs = 0, laserActive = false;
+
+          // Multi-touch Pinch-to-Zoom + 1-finger Pan + Double-tap + Swipe
+          card.addEventListener('touchstart', (e) => {
             if (e.target.closest('button, .rm-popover')) return;
             state.activeTarget = sid;
             updateRemoteTargetUi();
-            if (state.tool === 'laser') {
-              draggingLaser = true;
-              sendLaserFromRm(sid, e, card);
-            } else {
-              startX = e.clientX;
-            }
-          });
-          card.addEventListener('pointermove', (e) => {
-            if (draggingLaser) sendLaserFromRm(sid, e, card);
-          });
-          const endTouch = (e) => {
-            if (draggingLaser) {
-              draggingLaser = false;
-              sendRm({ type: 'LASER', screen: sid, pt: null });
+
+            if (state.tool === 'laser' && e.touches.length === 1) {
+              laserActive = true;
+              const t = e.touches[0];
+              sendLaserAt(t.clientX, t.clientY);
               return;
             }
-            if (startX && e.clientX) {
-              const dx = e.clientX - startX;
-              if (Math.abs(dx) > 55) {
+            if (img.classList.contains('hidden')) return;
+
+            const p = state.rmPanes[sid];
+            if (e.touches.length === 2) {
+              const t0 = e.touches[0], t1 = e.touches[1];
+              const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+              const { box, fitW, fitH } = getRmFittedRect(card, img);
+              const midX = (t0.clientX + t1.clientX) / 2;
+              const midY = (t0.clientY + t1.clientY) / 2;
+              const cx = box.left + box.width / 2;
+              const cy = box.top + box.height / 2;
+              const relX = (midX - cx) / fitW;
+              const relY = (midY - cy) / fitH;
+              pinch = {
+                dist: Math.max(10, dist),
+                zoom: p.zoom,
+                u: (relX - p.panX) / p.zoom,
+                v: (relY - p.panY) / p.zoom,
+                cx, cy, fitW, fitH
+              };
+              pan = null;
+              swipe = null;
+              return;
+            }
+
+            if (e.touches.length === 1) {
+              const now = Date.now();
+              if (now - lastTap < 270) {
+                pinch = null; pan = null; swipe = null; lastTap = 0;
+                if (p.zoom > 1.05) {
+                  p.zoom = 1; p.panX = 0; p.panY = 0;
+                } else {
+                  const { box, fitW, fitH } = getRmFittedRect(card, img);
+                  const t = e.touches[0];
+                  const relX = (t.clientX - (box.left + box.width / 2)) / fitW;
+                  const relY = (t.clientY - (box.top + box.height / 2)) / fitH;
+                  p.zoom = 2.5;
+                  const maxPan = (p.zoom - 1) / 2;
+                  p.panX = clamp(-relX * (p.zoom - 1), -maxPan, maxPan);
+                  p.panY = clamp(-relY * (p.zoom - 1), -maxPan, maxPan);
+                }
+                applyRmPaneTransform(sid);
+                sendRm({ type: 'ZOOM', screen: sid, zoom: p.zoom, panX: p.panX, panY: p.panY, fast: false });
+                return;
+              }
+              lastTap = now;
+              const t = e.touches[0];
+              if (p.zoom > 1.02) {
+                const { fitW, fitH } = getRmFittedRect(card, img);
+                pan = { x: t.clientX, y: t.clientY, panX: p.panX, panY: p.panY, fitW, fitH };
+                swipe = null;
+              } else {
+                swipe = { x: t.clientX, y: t.clientY };
+                pan = null;
+              }
+            }
+          }, { passive: true });
+
+          card.addEventListener('touchmove', (e) => {
+            if (laserActive && e.touches.length === 1) {
+              e.preventDefault();
+              sendLaserAt(e.touches[0].clientX, e.touches[0].clientY);
+              return;
+            }
+            const p = state.rmPanes[sid];
+            if (e.touches.length === 2 && pinch) {
+              e.preventDefault();
+              const t0 = e.touches[0], t1 = e.touches[1];
+              const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+              const newZoom = clamp(pinch.zoom * (dist / pinch.dist), 1, 8);
+              const midX = (t0.clientX + t1.clientX) / 2;
+              const midY = (t0.clientY + t1.clientY) / 2;
+              const curRelX = (midX - pinch.cx) / pinch.fitW;
+              const curRelY = (midY - pinch.cy) / pinch.fitH;
+              if (newZoom <= 1.02) {
+                p.zoom = 1; p.panX = 0; p.panY = 0;
+              } else {
+                const maxPan = (newZoom - 1) / 2;
+                p.zoom = newZoom;
+                p.panX = clamp(curRelX - pinch.u * newZoom, -maxPan, maxPan);
+                p.panY = clamp(curRelY - pinch.v * newZoom, -maxPan, maxPan);
+              }
+              applyRmPaneTransform(sid);
+              const now = Date.now();
+              if (now - lastSendTs > 55) {
+                lastSendTs = now;
+                sendRm({ type: 'ZOOM', screen: sid, zoom: p.zoom, panX: p.panX, panY: p.panY, fast: true });
+              }
+              return;
+            }
+            if (pan && e.touches.length === 1) {
+              e.preventDefault();
+              const t = e.touches[0];
+              const maxPan = Math.max(0, (p.zoom - 1) / 2);
+              p.panX = clamp(pan.panX + (t.clientX - pan.x) / pan.fitW, -maxPan, maxPan);
+              p.panY = clamp(pan.panY + (t.clientY - pan.y) / pan.fitH, -maxPan, maxPan);
+              applyRmPaneTransform(sid);
+              const now = Date.now();
+              if (now - lastSendTs > 55) {
+                lastSendTs = now;
+                sendRm({ type: 'PAN', screen: sid, panX: p.panX, panY: p.panY, fast: true });
+              }
+            }
+          }, { passive: false });
+
+          const onTouchEnd = (e) => {
+            if (laserActive) {
+              if (e.touches.length === 0) { laserActive = false; stopLaser(); }
+              return;
+            }
+            const p = state.rmPanes[sid];
+            if (pinch && e.touches.length < 2) {
+              pinch = null;
+              sendRm({ type: 'ZOOM', screen: sid, zoom: p.zoom, panX: p.panX, panY: p.panY, fast: false });
+              if (e.touches.length === 1 && p.zoom > 1.02) {
+                const { fitW, fitH } = getRmFittedRect(card, img);
+                const t = e.touches[0];
+                pan = { x: t.clientX, y: t.clientY, panX: p.panX, panY: p.panY, fitW, fitH };
+              }
+              return;
+            }
+            if (pan && e.touches.length === 0) {
+              pan = null;
+              sendRm({ type: 'PAN', screen: sid, panX: p.panX, panY: p.panY, fast: false });
+              return;
+            }
+            if (swipe && e.changedTouches[0]) {
+              const dx = e.changedTouches[0].clientX - swipe.x;
+              const dy = e.changedTouches[0].clientY - swipe.y;
+              if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
                 navigator.vibrate?.(12);
                 sendRm({ type: 'STEP', screen: sid, delta: dx < 0 ? 1 : -1 });
               }
+              swipe = null;
             }
-            startX = 0;
           };
-          card.addEventListener('pointerup', endTouch);
-          card.addEventListener('pointercancel', endTouch);
+          card.addEventListener('touchend', onTouchEnd);
+          card.addEventListener('touchcancel', onTouchEnd);
+
+          // Mouse/trackpad fallback for desktop browsers testing Remote mode
+          card.addEventListener('wheel', (e) => {
+            if (img.classList.contains('hidden')) return;
+            e.preventDefault();
+            const p = state.rmPanes[sid];
+            const f = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+            p.zoom = clamp(Number((p.zoom * f).toFixed(2)), 1, 8);
+            if (p.zoom <= 1.01) { p.zoom = 1; p.panX = 0; p.panY = 0; }
+            applyRmPaneTransform(sid);
+            sendRm({ type: 'ZOOM', screen: sid, zoom: p.zoom, panX: p.panX, panY: p.panY, fast: false });
+          }, { passive: false });
+
+          let mouseLaser = false;
+          card.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'touch' || e.target.closest('button, .rm-popover')) return;
+            state.activeTarget = sid;
+            updateRemoteTargetUi();
+            if (state.tool === 'laser') { mouseLaser = true; sendLaserAt(e.clientX, e.clientY); }
+          });
+          card.addEventListener('pointermove', (e) => {
+            if (mouseLaser) sendLaserAt(e.clientX, e.clientY);
+          });
+          card.addEventListener('pointerup', () => { if (mouseLaser) { mouseLaser = false; stopLaser(); } });
+          card.addEventListener('pointerleave', () => { if (mouseLaser) { mouseLaser = false; stopLaser(); } });
         });
 
         wrap.querySelectorAll('button[data-rmact]').forEach((btn) => {
@@ -2503,10 +2945,23 @@
             e.stopPropagation();
             const act = btn.dataset.rmact;
             const sid = btn.dataset.scr;
-            if (act === 'zin') sendRm({ type: 'ZOOM', screen: sid, delta: 0.5 });
-            else if (act === 'zout') sendRm({ type: 'ZOOM', screen: sid, delta: -0.5 });
-            else if (act === 'zfit') sendRm({ type: 'ZOOM', screen: sid, reset: true });
-            else if (act === 'pin') sendRm({ type: 'PIN', screen: sid });
+            const p = state.rmPanes[sid];
+            if (act === 'zin') {
+              p.zoom = clamp(Number((p.zoom + 0.5).toFixed(2)), 1, 8);
+              applyRmPaneTransform(sid);
+              sendRm({ type: 'ZOOM', screen: sid, zoom: p.zoom, panX: p.panX, panY: p.panY, fast: false });
+            } else if (act === 'zout') {
+              p.zoom = clamp(Number((p.zoom - 0.5).toFixed(2)), 1, 8);
+              if (p.zoom <= 1.01) { p.zoom = 1; p.panX = 0; p.panY = 0; }
+              applyRmPaneTransform(sid);
+              sendRm({ type: 'ZOOM', screen: sid, zoom: p.zoom, panX: p.panX, panY: p.panY, fast: false });
+            } else if (act === 'zfit') {
+              p.zoom = 1; p.panX = 0; p.panY = 0;
+              applyRmPaneTransform(sid);
+              sendRm({ type: 'ZOOM', screen: sid, reset: true });
+            } else if (act === 'pin') {
+              sendRm({ type: 'PIN', screen: sid });
+            }
             $(`rmPop${sid}`).classList.add('hidden');
           });
         });
@@ -2514,15 +2969,6 @@
         document.addEventListener('click', () => {
           ['A', 'B'].forEach((sid) => $(`rmPop${sid}`)?.classList.add('hidden'));
         });
-      }
-
-      function sendLaserFromRm(sid, e, card) {
-        const img = $(`rmImg${sid}`);
-        const rect = img.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const x = clamp((e.clientX - rect.left) / rect.width, 0, 1);
-        const y = clamp((e.clientY - rect.top) / rect.height, 0, 1);
-        sendRm({ type: 'LASER', screen: sid, pt: { x, y } });
       }
 
       function updateRemoteTargetUi() {
@@ -2560,7 +3006,14 @@
             if (msg.type === 'PREVIEW') {
               const sid = msg.screen;
               const p = state.rmPanes[sid];
-              p.page = msg.page; p.total = msg.total; p.pinned = Boolean(msg.pinned); p.zoom = msg.zoom || 1;
+              const pageChanged = p.page !== msg.page;
+              p.page = msg.page; p.total = msg.total; p.pinned = Boolean(msg.pinned);
+              if (pageChanged) { p.zoom = 1; p.panX = 0; p.panY = 0; }
+              else if (typeof msg.zoom === 'number') {
+                p.zoom = msg.zoom;
+                if (typeof msg.panX === 'number') p.panX = msg.panX;
+                if (typeof msg.panY === 'number') p.panY = msg.panY;
+              }
               const img = $(`rmImg${sid}`);
               const emp = $(`rmEmpty${sid}`);
               if (msg.img && msg.total > 0) {
@@ -2570,6 +3023,7 @@
               }
               $(`rmPage${sid}`).textContent = msg.total ? `หน้า ${msg.page} / ${msg.total}` : 'หน้า 0 / 0';
               $(`rmPinBadge${sid}`).classList.toggle('hidden', !p.pinned);
+              applyRmPaneTransform(sid);
               updateRemoteTargetUi();
             } else if (msg.type === 'NOTE_UPDATE') {
               state.notes = msg.notes || '';
@@ -2598,13 +3052,15 @@
         const normPt = (e) => {
           const s = state.screens[sid];
           const ls = s.lastStudio;
-          if (!ls.fullW || !ls.fullH) return null;
+          if (!ls || !ls.fullW || !ls.fullH) return null;
           const rect = vp.getBoundingClientRect();
           const x = (e.clientX - rect.left - ls.ox) / ls.fullW;
           const y = (e.clientY - rect.top - ls.oy) / ls.fullH;
           if (x < 0 || x > 1 || y < 0 || y > 1) return null;
           return { x, y };
         };
+
+        let studioPan = null;
 
         vp.addEventListener('pointerdown', (e) => {
           if (e.target.closest('button')) return;
@@ -2615,16 +3071,22 @@
           }
           const s = state.screens[sid];
           if (s.detached || !s.deckId) return;
+
+          if (state.tool === 'none' && s.zoom > 1.01) {
+            studioPan = { x: e.clientX, y: e.clientY, panX: s.panX, panY: s.panY };
+            vp.classList.add('is-panning');
+            return;
+          }
           const pt = normPt(e);
           if (!pt) return;
           if (state.tool === 'pen') {
-            state.activeStroke = { color: '#c92a2a', width: 0.0035, pts: [pt] };
+            state.activeStroke = { color: '#c92a2a', width: 0.0032, pts: [pt] };
             s.strokes.push(state.activeStroke);
             const ls = s.lastStudio;
-            drawVectorOverlay(overlay, ls.vw, ls.vh, Math.min(window.devicePixelRatio || 1, 3), ls.ox, ls.oy, ls.fullW, ls.fullH, s.strokes, null);
+            drawVectorOverlay(overlay, ls.vw, ls.vh, ls.dpr || computeEffectiveDpr(window, ls.vw, ls.vh), ls.ox, ls.oy, ls.fullW, ls.fullH, s.strokes, null);
           } else if (state.tool === 'laser') {
-            laser.style.display = 'block';
             const ls = s.lastStudio;
+            laser.style.display = 'block';
             laser.style.left = `${ls.ox + pt.x * ls.fullW}px`;
             laser.style.top = `${ls.oy + pt.y * ls.fullH}px`;
           }
@@ -2633,21 +3095,30 @@
         vp.addEventListener('pointermove', (e) => {
           const s = state.screens[sid];
           if (s.detached) return;
+          if (studioPan && s.lastStudio?.fitW) {
+            const ls = s.lastStudio;
+            const lim = computePanLimits(ls.baseW, ls.baseH, ls.vw, ls.vh, 'contain', s.zoom);
+            s.panX = clamp(studioPan.panX + (e.clientX - studioPan.x) / ls.fitW, -lim.maxNormX, lim.maxNormX);
+            s.panY = clamp(studioPan.panY + (e.clientY - studioPan.y) / ls.fitH, -lim.maxNormY, lim.maxNormY);
+            renderStudioScreen(sid);
+            return;
+          }
           const pt = normPt(e);
           if (!pt) return;
           if (state.tool === 'pen' && state.activeStroke) {
             state.activeStroke.pts.push(pt);
             const ls = s.lastStudio;
-            drawVectorOverlay(overlay, ls.vw, ls.vh, Math.min(window.devicePixelRatio || 1, 3), ls.ox, ls.oy, ls.fullW, ls.fullH, s.strokes, null);
+            drawVectorOverlay(overlay, ls.vw, ls.vh, ls.dpr || computeEffectiveDpr(window, ls.vw, ls.vh), ls.ox, ls.oy, ls.fullW, ls.fullH, s.strokes, null);
           } else if (state.tool === 'laser' && e.buttons > 0) {
-            laser.style.display = 'block';
             const ls = s.lastStudio;
+            laser.style.display = 'block';
             laser.style.left = `${ls.ox + pt.x * ls.fullW}px`;
             laser.style.top = `${ls.oy + pt.y * ls.fullH}px`;
           }
         });
 
         const end = () => {
+          if (studioPan) { studioPan = null; vp.classList.remove('is-panning'); }
           if (state.activeStroke) {
             state.activeStroke = null;
             if (state.screens[sid].detached) scheduleProjectorRender(sid, true);
@@ -2662,13 +3133,13 @@
           if (s.detached || !s.deckId) return;
           e.preventDefault();
           const f = e.deltaY < 0 ? 1.2 : 1 / 1.2;
-          s.zoom = clamp(Number((s.zoom * f).toFixed(2)), 1, 16);
+          s.zoom = clamp(Number((s.zoom * f).toFixed(2)), 1, MAX_ZOOM);
           if (s.zoom <= 1.01) { s.zoom = 1; s.panX = 0; s.panY = 0; }
           renderStudioScreen(sid);
         }, { passive: false });
       }
 
-      // ===== Dock Resizer (clamped so it never overlaps Master Bar) =====
+      // ===== Dock Resizer =====
       function applyDockHeight(px) {
         const maxSafe = Math.max(130, window.innerHeight - 400);
         const clamped = clamp(Math.round(px), 116, maxSafe);
@@ -2676,7 +3147,7 @@
         $('bottomDock').style.height = `${clamped}px`;
         localStorage.setItem(LS_DOCK_H, String(clamped));
         $('btnDockExpand').textContent = clamped >= maxSafe - 16 ? 'ย่อแถบ' : 'ขยายสูง';
-        syncAllScreens();
+        syncAllScreens({ skipRemote: true });
       }
 
       // ===== Bind Events =====
@@ -2684,7 +3155,6 @@
         $('fileInput').addEventListener('change', (e) => { importFiles(e.target.files); e.target.value = ''; });
         $('searchFilter').addEventListener('input', renderThumbnails);
 
-        // Drag & drop PDF anywhere
         let dragDepth = 0;
         window.addEventListener('dragenter', (e) => {
           if (state.isRemoteMode) return;
@@ -2716,15 +3186,29 @@
           $(`btnCardDetach${sid}`).addEventListener('click', () => detachScreens([sid]));
           $(`btnCardReturn${sid}`).addEventListener('click', () => returnScreens([sid]));
           $(`btnPin${sid}`).addEventListener('click', () => { state.screens[sid].pinned = !state.screens[sid].pinned; syncAllScreens(); });
-          $(`btnZoomOut${sid}`).addEventListener('click', () => { const s = state.screens[sid]; s.zoom = clamp(Number((s.zoom / 1.35).toFixed(2)), 1, 20); if (s.zoom <= 1.01) { s.zoom = 1; s.panX = 0; s.panY = 0; } syncAllScreens(); });
-          $(`btnZoomIn${sid}`).addEventListener('click', () => { const s = state.screens[sid]; s.zoom = clamp(Number((s.zoom * 1.35).toFixed(2)), 1, 20); syncAllScreens(); });
-          $(`btnZoomReset${sid}`).addEventListener('click', () => { const s = state.screens[sid]; s.zoom = 1; s.panX = 0; s.panY = 0; syncAllScreens(); });
+          $(`btnZoomOut${sid}`).addEventListener('click', () => {
+            const s = state.screens[sid];
+            s.zoom = clamp(Number((s.zoom / 1.35).toFixed(2)), 1, MAX_ZOOM);
+            if (s.zoom <= 1.01) { s.zoom = 1; s.panX = 0; s.panY = 0; }
+            syncAllScreens();
+          });
+          $(`btnZoomIn${sid}`).addEventListener('click', () => {
+            const s = state.screens[sid];
+            s.zoom = clamp(Number((s.zoom * 1.35).toFixed(2)), 1, MAX_ZOOM);
+            syncAllScreens();
+          });
+          $(`btnZoomReset${sid}`).addEventListener('click', () => {
+            const s = state.screens[sid];
+            s.zoom = 1; s.panX = 0; s.panY = 0;
+            syncAllScreens();
+          });
           $(`btnPrev${sid}`).addEventListener('click', () => { state.activeTarget = sid; stepScreen(sid, -1); });
           $(`btnNext${sid}`).addEventListener('click', () => { state.activeTarget = sid; stepScreen(sid, 1); });
         });
 
         $('btnDetachA').addEventListener('click', () => state.screens.A.detached ? returnScreens(['A']) : detachScreens(['A']));
         $('btnDetachB').addEventListener('click', () => state.screens.B.detached ? returnScreens(['B']) : detachScreens(['B']));
+        // Always open 2 separate independent browser windows (Projector A & Projector B)
         $('btnDetachBoth').addEventListener('click', () => detachScreens(['A', 'B']));
         $('btnReturnAll').addEventListener('click', () => returnScreens(['A', 'B']));
 
@@ -2841,13 +3325,7 @@
           toast('อัปเดต QR แล้ว');
         });
 
-        // Remote Controls
-        $('rmExitBtn').addEventListener('click', () => {
-          state.rmConn?.close();
-          const u = new URL(window.location.href);
-          u.searchParams.delete('remote');
-          window.location.href = u.toString();
-        });
+        // Remote Controls (Top-right Home button removed!)
         $('rmSyncAllBtn').addEventListener('click', () => {
           state.syncAll = !state.syncAll;
           updateRemoteTargetUi();
@@ -2861,13 +3339,8 @@
           sendRm({ type: 'PIN', screen: state.syncAll ? 'ALL' : state.activeTarget });
         });
         $('rmJoinBtn').addEventListener('click', () => connectAsRemote($('rmJoinInput').value));
-        $('rmJoinCancel').addEventListener('click', () => {
-          const u = new URL(window.location.href);
-          u.searchParams.delete('remote');
-          window.location.href = u.toString();
-        });
 
-        // Keyboard Shortcuts (ignored when typing in inputs/textarea)
+        // Keyboard Shortcuts
         window.addEventListener('keydown', (e) => {
           if (state.isRemoteMode) return;
           const tag = document.activeElement?.tagName;
@@ -2882,7 +3355,11 @@
         });
 
         window.addEventListener('resize', () => {
-          if (!state.isRemoteMode) syncAllScreens();
+          if (!state.isRemoteMode) syncAllScreens({ skipRemote: true });
+          else {
+            applyRmPaneTransform('A');
+            applyRmPaneTransform('B');
+          }
         });
       }
 
@@ -2904,7 +3381,6 @@
           return;
         }
 
-        // Restore persisted PDFs from IndexedDB
         const saved = await dbGetAll();
         for (const rec of saved) {
           try {

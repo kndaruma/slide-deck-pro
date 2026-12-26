@@ -1,0 +1,3609 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="SlideDeck Pro — สตูดิโอนำเสนอสไลด์หลายหน้าจอ (จอ A / จอ B) พร้อมรีโมทมือถือผ่าน QR Code และซิงค์โน้ตผู้บรรยายแบบเรียลไทม์" />
+  <meta name="theme-color" content="#111316" />
+  <title>SlideDeck Pro — Desktop Studio &amp; Remote</title>
+
+  <!-- Fonts: Inter + Noto Sans Thai + Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Optional Client-Side Libraries (PDF import + Real QR generation + PeerJS Remote Sync) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-shell: #eaedf0;
+      --bg-panel: #f6f7f8;
+      --bg-paper: #fcfcfb;
+      --ink-dark: #111316;
+      --ink-primary: #181a1f;
+      --ink-muted: #5f6672;
+      --line-soft: rgba(24, 26, 31, 0.11);
+      --line-strong: rgba(24, 26, 31, 0.22);
+      --accent-laser: #a62626;
+      --accent-ok: #2c6a50;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', 'Noto Sans Thai', 'Sarabun', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-shell);
+      color: var(--ink-primary);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Calm Monochrome Utility Helpers */
+    .b-soft {
+      border-color: var(--line-soft);
+    }
+    .b-strong {
+      border-color: var(--line-strong);
+    }
+    .shadow-soft {
+      box-shadow: 0 1px 2px rgba(17, 19, 22, 0.04), 0 4px 12px rgba(17, 19, 22, 0.04);
+    }
+
+    /* Custom Minimal Scrollbars */
+    .studio-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .studio-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .studio-scroll::-webkit-scrollbar-thumb {
+      background: rgba(24, 26, 31, 0.18);
+      border-radius: 9999px;
+    }
+    .studio-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(24, 26, 31, 0.32);
+    }
+
+    /* Touch & Canvas Safety */
+    canvas {
+      display: block;
+    }
+    .touch-strict {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* QR Box Centering */
+    .qr-frame img,
+    .qr-frame canvas {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto !important;
+      border-radius: 6px;
+    }
+
+    /* Safe Area Insets for Mobile/Tablet Remote */
+    .safe-top {
+      padding-top: max(0.5rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(0.55rem, env(safe-area-inset-bottom));
+    }
+
+    /* Resizable Bottom Dock Handle Feedback */
+    #dockResizeHandle.is-dragging {
+      background-color: #dfe4ea;
+    }
+    #dockResizeHandle.is-dragging .dock-grip {
+      background-color: #111316;
+      width: 3rem;
+    }
+    body.resizing-dock,
+    body.resizing-dock * {
+      cursor: row-resize !important;
+      user-select: none !important;
+      -webkit-user-select: none !important;
+    }
+
+    /* Remote Adaptive Grid & Shell Frames */
+    .remote-shell-phone {
+      width: min(100%, 400px);
+      height: min(820px, calc(100dvh - 3.25rem));
+      border-radius: 28px;
+      border: 8px solid #181a1f;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .remote-shell-tablet {
+      width: min(100%, 920px);
+      height: min(680px, calc(100dvh - 3.25rem));
+      border-radius: 22px;
+      border: 8px solid #181a1f;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .remote-shell-full {
+      width: 100%;
+      height: calc(100dvh - 2.75rem);
+      border-radius: 0;
+      border: 0;
+    }
+    .remote-shell-client {
+      width: 100%;
+      height: 100dvh;
+      border-radius: 0;
+      border: 0;
+    }
+
+    .remote-rows-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.625rem;
+    }
+    .remote-shell-tablet .remote-rows-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (min-width: 720px) {
+      .remote-shell-full .remote-rows-grid,
+      .remote-shell-client .remote-rows-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* Remote Row Layout: Preview ~72% | Tall < / > Buttons ~28% */
+    .remote-display-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 92px;
+      gap: 0.45rem;
+      align-items: stretch;
+    }
+    @media (max-width: 375px) {
+      .remote-display-row {
+        grid-template-columns: minmax(0, 1fr) 78px;
+      }
+      .remote-step-label {
+        display: none;
+      }
+    }
+    .remote-step-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Laser Dot on Remote Preview */
+    .remote-laser-dot {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      margin-left: -6px;
+      margin-top: -6px;
+      border-radius: 9999px;
+      background: #ef4444;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.32), 0 0 14px rgba(239, 68, 68, 0.85);
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    /* Subtle Toast Animation */
+    @keyframes toastPop {
+      from { opacity: 0; transform: translate(-50%, 8px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: toastPop 0.16s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-[#eaedf0] text-[#181a1f] antialiased selection:bg-[#181a1f] selection:text-white">
+
+  <!-- Hidden Multi-PDF File Input -->
+  <input id="fileInputPdf" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+
+  <!-- Global Non-Blocking Toast -->
+  <div id="toastBox" class="hidden fixed bottom-10 left-1/2 -translate-x-1/2 z-[150] rounded-full bg-[#111316] text-[#f8f9fa] px-4 py-2 text-xs font-semibold shadow-xl max-w-[90vw] truncate pointer-events-none toast-anim"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. DESKTOP STUDIO APPLICATION                                         -->
+  <!-- ===================================================================== -->
+  <div id="desktopApp" class="h-[100dvh] flex flex-col overflow-hidden bg-[#eaedf0]">
+
+    <!-- TOP HEADER BAR -->
+    <header class="shrink-0 bg-[#fcfcfb] border-b b-soft px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
+      <!-- Left: Brand + Active File -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btnToggleLeftSidebar" type="button" class="lg:hidden rounded-[8px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] p-1.5 text-[#181a1f] cursor-pointer" title="รายการสไลด์">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+
+        <div class="flex items-center gap-2 pr-2.5 border-r b-soft shrink-0">
+          <div class="w-8 h-8 rounded-[9px] bg-[#111316] text-[#f8f9fa] flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <line x1="8" y1="21" x2="16" y2="21"/>
+              <line x1="12" y1="17" x2="12" y2="21"/>
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <div class="text-sm font-extrabold tracking-tight text-[#111316]">SlideDeck Pro</div>
+            <div class="text-[10px] font-medium text-[#5f6672]">Desktop Studio</div>
+          </div>
+        </div>
+
+        <div class="hidden sm:block min-w-0 max-w-[200px] md:max-w-[240px]">
+          <div id="headerDeckTitle" class="text-xs font-bold text-[#111316] truncate">Q4_Business_Review_Strategy.pptx</div>
+          <div class="text-[10px] text-[#5f6672] truncate">Saved to Local • Auto-Sync</div>
+        </div>
+      </div>
+
+      <!-- Center: View Navigation Group -->
+      <nav class="hidden md:flex items-center gap-1 rounded-[10px] bg-[#f6f7f8] border b-soft p-1 shrink-0">
+        <button id="btnNavStudio" type="button" class="rounded-[7px] bg-[#111316] text-[#f8f9fa] px-2.5 py-1 text-[11px] font-bold cursor-pointer">Studio</button>
+        <button id="btnOpenSorter" type="button" class="rounded-[7px] hover:bg-[#eaedf0] text-[#181a1f] px-2.5 py-1 text-[11px] font-semibold cursor-pointer" title="มุมมองเรียงสไลด์ (G)">Slide Sorter</button>
+        <button id="btnPopoutActive" type="button" class="inline-flex items-center gap-1 rounded-[7px] hover:bg-[#eaedf0] text-[#181a1f] px-2.5 py-1 text-[11px] font-semibold cursor-pointer" title="แยกหน้าต่างโปรเจกเตอร์สำหรับจอที่เลือก">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          <span>แยกหน้าจอ</span>
+        </button>
+        <button id="btnOpenQrModal" type="button" class="rounded-[7px] hover:bg-[#eaedf0] text-[#181a1f] px-2.5 py-1 text-[11px] font-semibold cursor-pointer">จับคู่รีโมต</button>
+      </nav>
+
+      <!-- Right: Room Pill + Timer + Launch Remote -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Room Status Pill -->
+        <div class="hidden xl:flex items-center gap-2 rounded-[10px] border border-[#2c6a50]/25 bg-[#edf6f1] px-2.5 py-1">
+          <span class="w-2 h-2 rounded-full bg-[#2c6a50]"></span>
+          <div class="leading-tight">
+            <div class="text-[10px] font-extrabold text-[#111316] tracking-wide">ROOM: <span id="headerRoomCode">RM-0000</span></div>
+            <div id="headerConnText" class="text-[10px] font-medium text-[#2c6a50]">พร้อมใช้งาน (1 เครื่อง)</div>
+          </div>
+        </div>
+
+        <!-- Timer Pill -->
+        <div class="hidden sm:flex items-center gap-1.5 rounded-[10px] border b-soft bg-[#f6f7f8] px-2 py-1">
+          <span id="timerDisplay" class="text-xs font-bold text-[#111316] tabular-nums">00:00:00</span>
+          <span class="text-[10px] text-[#5f6672] tabular-nums">/ 00:30:00</span>
+          <button id="btnTimerToggle" type="button" class="rounded-[6px] bg-[#fcfcfb] border b-soft hover:bg-[#eaedf0] px-1.5 py-0.5 text-[10px] font-bold text-[#181a1f] cursor-pointer">เริ่ม</button>
+          <button id="btnTimerReset" type="button" class="rounded-[6px] hover:bg-[#eaedf0] px-1.5 py-0.5 text-[10px] font-semibold text-[#5f6672] cursor-pointer" title="รีเซ็ตเวลา">↺</button>
+        </div>
+
+        <!-- Toggle Right Sidebar (QR) on < xl -->
+        <button id="btnToggleRightSidebar" type="button" class="xl:hidden rounded-[8px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2 py-1.5 text-[11px] font-bold text-[#181a1f] cursor-pointer" title="เปิด/ซ่อนแถบ QR">
+          QR
+        </button>
+
+        <!-- Primary Action: Launch Remote Preview -->
+        <button id="btnLaunchRemote" type="button" class="inline-flex items-center gap-1.5 rounded-[10px] bg-[#111316] hover:bg-[#272b33] text-[#f8f9fa] px-3 py-1.5 text-xs font-bold shadow-sm transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          <span>ลองหน้า Remote</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN 3-COLUMN WORKSPACE -->
+    <div class="flex-1 min-h-0 flex relative overflow-hidden">
+
+      <!-- LEFT SIDEBAR: Deck Upload + Search + Thumbnails -->
+      <aside id="leftSidebar" class="hidden lg:flex fixed lg:static top-14 bottom-8 left-0 z-30 w-64 xl:w-[272px] shrink-0 bg-[#f6f7f8] border-r b-soft flex-col overflow-hidden shadow-xl lg:shadow-none">
+        <!-- Import & Search -->
+        <div class="shrink-0 p-2.5 border-b b-soft space-y-2">
+          <button id="btnImportPdf" type="button" class="w-full inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-[#111316] hover:bg-[#272b33] text-[#f8f9fa] px-3 py-2 text-xs font-bold transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>นำเข้าไฟล์ (PDF)</span>
+          </button>
+
+          <!-- Search Filter -->
+          <div class="relative">
+            <svg class="w-3.5 h-3.5 text-[#5f6672] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="slideSearchInput" type="text" placeholder="Search Filter / หน้า..." class="w-full rounded-[8px] border b-soft bg-[#fcfcfb] pl-8 pr-2.5 py-1.5 text-xs text-[#181a1f] placeholder:text-[#5f6672]/70 focus:outline-none focus:border-[#181a1f]" />
+          </div>
+
+          <!-- Filter Chips -->
+          <div class="flex items-center gap-1 flex-wrap">
+            <button type="button" data-filter="all" class="slide-filter-btn rounded-full bg-[#111316] text-[#f8f9fa] px-2.5 py-0.5 text-[10px] font-bold cursor-pointer">ทั้งหมด</button>
+            <button type="button" data-filter="media" class="slide-filter-btn rounded-full bg-[#fcfcfb] border b-soft text-[#5f6672] hover:text-[#181a1f] px-2.5 py-0.5 text-[10px] font-semibold cursor-pointer">มีสื่อ</button>
+            <button type="button" data-filter="transition" class="slide-filter-btn rounded-full bg-[#fcfcfb] border b-soft text-[#5f6672] hover:text-[#181a1f] px-2.5 py-0.5 text-[10px] font-semibold cursor-pointer">มีทรานซิชัน</button>
+          </div>
+        </div>
+
+        <!-- Deck Library Strip (Manage multiple uploaded files) -->
+        <div class="shrink-0 px-2.5 py-2 border-b b-soft bg-[#eaedf0]/50 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#5f6672]">คลังไฟล์ (<span id="deckLibraryCount">2</span>)</span>
+            <span class="text-[10px] text-[#5f6672]">แสดงรายการของ <strong id="leftActiveDisplayLabel" class="text-[#111316]">จอ A</strong></span>
+          </div>
+          <div id="deckLibraryChips" class="flex flex-col gap-1 max-h-24 overflow-y-auto studio-scroll pr-0.5"></div>
+        </div>
+
+        <!-- Scrollable Slide Thumbnails -->
+        <div id="thumbnailList" class="flex-1 min-h-0 overflow-y-auto studio-scroll p-2 space-y-1.5"></div>
+      </aside>
+
+      <!-- CENTER COLUMN: Dual Display Stage + Master Control Bar + Resizable Bottom Dock -->
+      <main id="studioMain" class="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden bg-[#eaedf0]">
+
+        <!-- Top Stage Area (Tools + Dual Previews; scales cleanly above Master Control Bar) -->
+        <div id="studioStageScroll" class="flex-1 min-h-0 flex flex-col p-2 lg:p-2.5 gap-2 overflow-y-auto studio-scroll">
+
+          <!-- Quick Tools Strip -->
+          <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+            <button id="btnToolLaser" type="button" data-tool="laser" class="studio-tool-btn inline-flex items-center gap-1 rounded-[8px] border b-soft bg-[#fcfcfb] hover:bg-[#f6f7f8] px-2.5 py-1.5 text-[11px] font-semibold text-[#181a1f] cursor-pointer transition">
+              <span class="w-2 h-2 rounded-full bg-[#a62626]"></span>
+              <span>เลเซอร์พอยน์เตอร์</span>
+            </button>
+            <button id="btnToolPen" type="button" data-tool="pen" class="studio-tool-btn inline-flex items-center gap-1 rounded-[8px] border b-soft bg-[#fcfcfb] hover:bg-[#f6f7f8] px-2.5 py-1.5 text-[11px] font-semibold text-[#181a1f] cursor-pointer transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+              <span>ปากกาวาด</span>
+            </button>
+            <button id="btnToolEraser" type="button" data-tool="eraser" class="studio-tool-btn inline-flex items-center gap-1 rounded-[8px] border b-soft bg-[#fcfcfb] hover:bg-[#f6f7f8] px-2.5 py-1.5 text-[11px] font-semibold text-[#181a1f] cursor-pointer transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.8 2.4c.8-.8 2-.8 2.8 0l5 5c.8.8.8 2 0 2.8L12 20"/></svg>
+              <span>ยางลบ</span>
+            </button>
+            <button id="btnClearActiveInk" type="button" class="inline-flex items-center gap-1 rounded-[8px] border b-soft bg-[#fcfcfb] hover:bg-[#f6f7f8] px-2.5 py-1.5 text-[11px] font-semibold text-[#5f6672] hover:text-[#181a1f] cursor-pointer transition" title="ล้างเส้นวาดบนหน้าปัจจุบัน">
+              <span>ล้างเส้น</span>
+            </button>
+            <button id="btnQuickFreeze" type="button" class="inline-flex items-center gap-1 rounded-[8px] border b-soft bg-[#fcfcfb] hover:bg-[#f6f7f8] px-2.5 py-1.5 text-[11px] font-semibold text-[#181a1f] cursor-pointer transition" title="หยุดภาพ/ปักหมุดจอที่เลือก (L)">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+              <span id="quickFreezeLabel">หยุดภาพ (Freeze)</span>
+            </button>
+          </div>
+
+          <!-- Dual Preview Grid (Screen A & Screen B) -->
+          <div class="shrink-0 lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-1 gap-2.5 items-stretch">
+
+            <!-- SCREEN A CARD -->
+            <section id="studioCardA" data-display-card="A" class="rounded-[12px] bg-[#fcfcfb] border-2 border-[#181a1f] shadow-soft p-2 flex flex-col gap-1.5 lg:h-full lg:min-h-0 lg:overflow-hidden transition cursor-pointer">
+              <div class="shrink-0 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="rounded-[6px] bg-[#111316] text-[#f8f9fa] px-2 py-0.5 text-[10px] font-extrabold shrink-0">จอ A</span>
+                  <div class="min-w-0 leading-tight">
+                    <div class="text-xs font-bold text-[#111316] truncate">จอ A • โปรเจกเตอร์หลัก</div>
+                    <div class="text-[10px] text-[#5f6672] truncate">Screen A — Main Display</div>
+                  </div>
+                </div>
+                <span id="studioFocusBadgeA" class="shrink-0 rounded-full bg-[#111316]/10 text-[#111316] px-2 py-0.5 text-[10px] font-bold">กำลังควบคุม</span>
+              </div>
+
+              <!-- Per-Screen File Selector A -->
+              <div class="shrink-0 flex items-center gap-1.5">
+                <label for="deckSelectA" class="shrink-0 text-[10px] font-bold text-[#5f6672]">ไฟล์จอ A:</label>
+                <select id="deckSelectA" class="flex-1 min-w-0 rounded-[8px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2 py-1 text-[11px] font-semibold text-[#181a1f] focus:outline-none focus:border-[#181a1f] cursor-pointer"></select>
+              </div>
+
+              <!-- Preview Viewport A -->
+              <div id="studioStageWrapA" class="relative w-full aspect-video lg:aspect-auto lg:flex-1 lg:min-h-[96px] rounded-[10px] overflow-hidden border b-soft bg-[#111316] touch-strict">
+                <canvas id="studioCanvasA" class="w-full h-full block"></canvas>
+                <canvas id="studioOverlayA" class="absolute inset-0 w-full h-full block"></canvas>
+
+                <span id="studioPagePillA" class="pointer-events-none absolute bottom-2 left-2 rounded-full bg-[#111316]/85 text-[#f8f9fa] px-2.5 py-0.5 text-[10px] font-bold tabular-nums backdrop-blur-sm">หน้า 1 / 8</span>
+                <span id="studioStatusPillA" class="hidden pointer-events-none absolute bottom-2 right-2 rounded-full bg-amber-300 text-[#111316] px-2.5 py-0.5 text-[10px] font-extrabold shadow-sm">
+                  <span id="studioStatusTextA">หยุดภาพ (FROZEN)</span>
+                </span>
+              </div>
+
+              <!-- Per-Screen Sub Controls A -->
+              <div class="shrink-0 flex items-center justify-between gap-2 pt-0.5">
+                <button id="btnStudioPinA" type="button" class="inline-flex items-center gap-1 rounded-[8px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2.5 py-1 text-[11px] font-semibold text-[#181a1f] cursor-pointer transition">
+                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                  <span id="pinLabelA">ปักหมุดจอ A</span>
+                </button>
+                <div class="flex items-center gap-1">
+                  <button id="btnStudioZoomA" type="button" class="rounded-[8px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2 py-1 text-[10px] font-bold text-[#181a1f] tabular-nums cursor-pointer" title="คลิกเพื่อสลับซูม 100% / 150% / 200%">ซูม 100%</button>
+                  <button id="btnStudioMuteA" type="button" class="rounded-[8px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2 py-1 text-[10px] font-semibold text-[#181a1f] cursor-pointer">เปิดเสียง</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- SCREEN B CARD -->
+            <section id="studioCardB" data-display-card="B" class="rounded-[12px] bg-[#fcfcfb] border b-soft shadow-soft p-2 flex flex-col gap-1.5 lg:h-full lg:min-h-0 lg:overflow-hidden transition cursor-pointer">
+              <div class="shrink-0 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="rounded-[6px] bg-[#eaedf0] text-[#111316] px-2 py-0.5 text-[10px] font-extrabold shrink-0">จอ B</span>
+                  <div class="min-w-0 leading-tight">
+                    <div class="text-xs font-bold text-[#111316] truncate">จอ B • จอเสริม / ข้อมูลสรุป</div>
+                    <div class="text-[10px] text-[#5f6672] truncate">Screen B — Secondary Display</div>
+                  </div>
+                </div>
+                <span id="studioFocusBadgeB" class="hidden shrink-0 rounded-full bg-[#111316]/10 text-[#111316] px-2 py-0.5 text-[10px] font-bold">กำลังควบคุม</span>
+              </div>
+
+              <!-- Per-Screen File Selector B -->
+              <div class="shrink-0 flex items-center gap-1.5">
+                <label for="deckSelectB" class="shrink-0 text-[10px] font-bold text-[#5f6672]">ไฟล์จอ B:</label>
+                <select id="deckSelectB" class="flex-1 min-w-0 rounded-[8px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2 py-1 text-[11px] font-semibold text-[#181a1f] focus:outline-none focus:border-[#181a1f] cursor-pointer"></select>
+              </div>
+
+              <!-- Preview Viewport B -->
+              <div id="studioStageWrapB" class="relative w-full aspect-video lg:aspect-auto lg:flex-1 lg:min-h-[96px] rounded-[10px] overflow-hidden border b-soft bg-[#111316] touch-strict">
+                <canvas id="studioCanvasB" class="w-full h-full block"></canvas>
+                <canvas id="studioOverlayB" class="absolute inset-0 w-full h-full block"></canvas>
+
+                <span id="studioPagePillB" class="pointer-events-none absolute bottom-2 left-2 rounded-full bg-[#111316]/85 text-[#f8f9fa] px-2.5 py-0.5 text-[10px] font-bold tabular-nums backdrop-blur-sm">หน้า 1 / 5</span>
+                <span id="studioStatusPillB" class="hidden pointer-events-none absolute bottom-2 right-2 rounded-full bg-amber-300 text-[#111316] px-2.5 py-0.5 text-[10px] font-extrabold shadow-sm">
+                  <span id="studioStatusTextB">หยุดภาพ (FROZEN)</span>
+                </span>
+              </div>
+
+              <!-- Per-Screen Sub Controls B -->
+              <div class="shrink-0 flex items-center justify-between gap-2 pt-0.5">
+                <button id="btnStudioPinB" type="button" class="inline-flex items-center gap-1 rounded-[8px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2.5 py-1 text-[11px] font-semibold text-[#181a1f] cursor-pointer transition">
+                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                  <span id="pinLabelB">ปักหมุดจอ B</span>
+                </button>
+                <div class="flex items-center gap-1">
+                  <button id="btnStudioZoomB" type="button" class="rounded-[8px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2 py-1 text-[10px] font-bold text-[#181a1f] tabular-nums cursor-pointer" title="คลิกเพื่อสลับซูม 100% / 150% / 200%">ซูม 100%</button>
+                  <button id="btnStudioPopB" type="button" class="rounded-[8px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2 py-1 text-[10px] font-semibold text-[#181a1f] cursor-pointer" title="แยกหน้าต่างโปรเจกเตอร์จอ B">แยกจอ B</button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- MASTER CONTROL BAR -->
+        <div id="studioMasterBar" class="shrink-0 bg-[#eaedf0] px-2 lg:px-2.5 pt-1.5 pb-2 flex flex-col items-center gap-1 z-10 border-t border-black/5">
+          <div class="w-full flex flex-wrap items-center justify-center gap-2">
+            <!-- Group A -->
+            <div class="flex items-center gap-1 rounded-[10px] bg-[#fcfcfb] border b-soft p-1 shadow-soft">
+              <span class="px-1.5 text-[10px] font-extrabold text-[#111316]">จอ A</span>
+              <button id="btnMasterPrevA" type="button" class="rounded-[7px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2.5 py-1 text-[11px] font-bold text-[#181a1f] cursor-pointer transition">◀ ก่อนหน้า</button>
+              <button id="btnMasterNextA" type="button" class="rounded-[7px] bg-[#111316] hover:bg-[#272b33] px-2.5 py-1 text-[11px] font-bold text-[#f8f9fa] cursor-pointer transition">ถัดไป ▶</button>
+            </div>
+
+            <!-- Group Sync All (A+B) -->
+            <div class="flex items-center gap-1 rounded-[10px] bg-[#fcfcfb] border b-strong p-1 shadow-soft">
+              <button id="btnMasterPrevAll" type="button" class="rounded-[7px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2 py-1 text-[11px] font-bold text-[#181a1f] cursor-pointer transition" title="ถอยหลังทั้งจอ A และจอ B พร้อมกัน">◀</button>
+              <button id="btnMasterSyncToggle" type="button" class="rounded-[7px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2.5 py-1 text-[11px] font-bold text-[#181a1f] cursor-pointer transition" title="สลับให้คีย์ลัดและรีโมตควบคุมพร้อมกันทั้ง 2 จอ">
+                พร้อมกัน (A+B)
+              </button>
+              <button id="btnMasterNextAll" type="button" class="rounded-[7px] bg-[#111316] hover:bg-[#272b33] px-2 py-1 text-[11px] font-bold text-[#f8f9fa] cursor-pointer transition" title="ไปหน้าถัดไปทั้งจอ A และจอ B พร้อมกัน">▶</button>
+            </div>
+
+            <!-- Group B -->
+            <div class="flex items-center gap-1 rounded-[10px] bg-[#fcfcfb] border b-soft p-1 shadow-soft">
+              <span class="px-1.5 text-[10px] font-extrabold text-[#111316]">จอ B</span>
+              <button id="btnMasterPrevB" type="button" class="rounded-[7px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2.5 py-1 text-[11px] font-bold text-[#181a1f] cursor-pointer transition">◀ ก่อนหน้า</button>
+              <button id="btnMasterNextB" type="button" class="rounded-[7px] bg-[#111316] hover:bg-[#272b33] px-2.5 py-1 text-[11px] font-bold text-[#f8f9fa] cursor-pointer transition">ถัดไป ▶</button>
+            </div>
+          </div>
+          <div id="masterShortcutHint" class="text-[10px] text-[#5f6672] font-medium text-center">คีย์ลัด Spacebar / Shift+← กำลังควบคุม: <span class="font-bold text-[#181a1f]">จอ A</span></div>
+        </div>
+
+        <!-- Drag Handle to resize Bottom Dock -->
+        <div id="dockResizeHandle" role="separator" aria-orientation="horizontal" aria-label="ปรับความสูงแถบโน้ตด้านล่าง" title="ลากขึ้น/ลงเพื่อปรับความสูงแถบล่าง (ดับเบิลคลิกเพื่อรีเซ็ต)" class="shrink-0 h-2.5 bg-[#f6f7f8] hover:bg-[#e3e6ea] border-t b-soft flex items-center justify-center cursor-row-resize touch-strict transition">
+          <span class="dock-grip w-10 h-1 rounded-full bg-[#181a1f]/20 transition-all"></span>
+        </div>
+
+        <!-- BOTTOM DOCK: Unified Speaker Notes / Timeline / Activity -->
+        <section id="bottomDock" class="shrink-0 bg-[#fcfcfb] flex flex-col overflow-hidden" style="height: 248px;">
+          <!-- Dock Tabs Row -->
+          <div class="shrink-0 px-3 py-2 border-b b-soft flex flex-wrap items-center justify-between gap-2 bg-[#f6f7f8]">
+            <div class="flex items-center gap-1">
+              <button type="button" data-dock-tab="notes" class="dock-tab-btn rounded-[8px] bg-[#111316] text-[#f8f9fa] px-2.5 py-1 text-[11px] font-bold cursor-pointer">โน้ตผู้บรรยาย (Speaker Notes)</button>
+              <button type="button" data-dock-tab="timeline" class="dock-tab-btn rounded-[8px] hover:bg-[#eaedf0] text-[#5f6672] px-2.5 py-1 text-[11px] font-semibold cursor-pointer">ลำดับสื่อ (Timeline)</button>
+              <button type="button" data-dock-tab="activity" class="dock-tab-btn rounded-[8px] hover:bg-[#eaedf0] text-[#5f6672] px-2.5 py-1 text-[11px] font-semibold cursor-pointer">ประวัติการใช้งาน (Activity)</button>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <div class="flex items-center rounded-[8px] border b-soft bg-[#fcfcfb] overflow-hidden">
+                <span class="hidden sm:inline px-2 text-[10px] font-semibold text-[#5f6672]">ขนาดอักษร:</span>
+                <button id="btnDesktopNoteMinus" type="button" class="px-2 py-1 text-[11px] font-bold hover:bg-[#f6f7f8] cursor-pointer">A−</button>
+                <button id="btnDesktopNotePlus" type="button" class="px-2 py-1 text-[11px] font-bold hover:bg-[#f6f7f8] border-l b-soft cursor-pointer">A+</button>
+                <span id="desktopNoteSizeLabel" class="px-1.5 text-[10px] font-semibold text-[#5f6672] border-l b-soft tabular-nums">14px</span>
+              </div>
+              <button id="btnDockHeightToggle" type="button" data-expanded="0" class="rounded-[8px] border b-soft bg-[#fcfcfb] hover:bg-[#eaedf0] px-2.5 py-1 text-[10px] font-bold text-[#181a1f] cursor-pointer transition" title="ขยายความสูงแถบล่างเต็มพื้นที่ปลอดภัย (ไม่ทับปุ่มเลื่อนสไลด์)">ขยายสูง</button>
+              <span class="text-[10px] text-[#2c6a50] font-semibold px-1">✓ ซิงค์อัตโนมัติ</span>
+            </div>
+          </div>
+
+          <!-- Panel: Unified Shared Speaker Notes -->
+          <div id="dockPanelNotes" class="flex-1 min-h-0 p-3 flex flex-col">
+            <textarea id="desktopSharedNotes" placeholder="พิมพ์โน้ตหรือสคริปต์ผู้บรรยายที่นี่... (ใช้ร่วมกันและซิงค์สดกับหน้า Remote)" class="flex-1 w-full min-h-0 rounded-[10px] border b-soft bg-[#f6f7f8]/70 focus:bg-[#fcfcfb] px-3 py-2.5 text-[#181a1f] leading-relaxed focus:outline-none focus:border-[#181a1f] resize-none studio-scroll"></textarea>
+          </div>
+
+          <!-- Panel: Media / Animation Timeline -->
+          <div id="dockPanelTimeline" class="hidden flex-1 min-h-0 overflow-y-auto studio-scroll p-3">
+            <div class="rounded-[10px] border b-soft bg-[#f6f7f8] p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold text-[#111316]" id="timelineSlideTitle">สไลด์ปัจจุบัน</div>
+                  <div class="text-[11px] text-[#5f6672]" id="timelineMetaText">ไม่มีสื่อวิดีโอ/แอนิเมชันบนหน้านี้</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button id="btnTimelinePlay" type="button" class="rounded-[8px] bg-[#111316] hover:bg-[#272b33] text-[#f8f9fa] px-3 py-1.5 text-[11px] font-bold cursor-pointer">▶ เล่น / หยุดสื่อ</button>
+                  <button id="btnTimelineReplay" type="button" class="rounded-[8px] border b-soft bg-[#fcfcfb] hover:bg-[#eaedf0] text-[#181a1f] px-3 py-1.5 text-[11px] font-semibold cursor-pointer">↻ เล่นซ้ำ</button>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[10px] font-semibold text-[#5f6672] tabular-nums">
+                  <span id="timelineStateLabel">พร้อมเล่น</span>
+                  <span id="timelinePctLabel">0%</span>
+                </div>
+                <div class="h-2 rounded-full bg-[#eaedf0] overflow-hidden border b-soft">
+                  <div id="timelineProgressBar" class="h-full w-0 bg-[#111316] transition-all duration-150"></div>
+                </div>
+              </div>
+              <div id="timelineItemsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1"></div>
+            </div>
+          </div>
+
+          <!-- Panel: Activity Log -->
+          <div id="dockPanelActivity" class="hidden flex-1 min-h-0 overflow-y-auto studio-scroll p-3">
+            <ul id="activityLogList" class="space-y-1.5 text-xs"></ul>
+          </div>
+        </section>
+      </main>
+
+      <!-- RIGHT SIDEBAR: Large Mobile Remote QR + Connected Devices -->
+      <aside id="rightSidebar" class="hidden xl:flex fixed xl:static top-14 bottom-8 right-0 z-30 w-72 shrink-0 bg-[#f6f7f8] border-l b-soft flex-col overflow-y-auto studio-scroll p-3 gap-3 shadow-xl xl:shadow-none">
+        <section class="rounded-[12px] bg-[#fcfcfb] border b-soft shadow-soft p-3.5 space-y-3">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-[8px] bg-[#eaedf0] flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4 text-[#111316]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            </div>
+            <div class="leading-tight">
+              <h2 class="text-xs font-extrabold text-[#111316]">โมบายรีโมต</h2>
+              <p class="text-[10px] text-[#5f6672]">สแกนเพื่อควบคุมด้วยมือถือ/แท็บเล็ต</p>
+            </div>
+          </div>
+
+          <!-- Large Centered QR Frame -->
+          <div class="rounded-[12px] border b-soft bg-white p-3 flex items-center justify-center min-h-[212px]">
+            <div id="rightQrContainer" class="qr-frame w-[184px] h-[184px] flex items-center justify-center"></div>
+          </div>
+
+          <!-- Room Code & Copy / Regenerate -->
+          <div class="flex items-center justify-between gap-2 rounded-[10px] border b-soft bg-[#f6f7f8] px-3 py-2">
+            <div class="min-w-0">
+              <div class="text-[10px] font-semibold text-[#5f6672]">รหัสห้องรีโมต</div>
+              <div id="rightRoomCode" class="font-mono text-base font-extrabold tracking-widest text-[#111316]">RM-0000</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btnCopyRoomCode" type="button" class="rounded-[8px] border b-soft bg-[#fcfcfb] hover:bg-[#eaedf0] px-2 py-1.5 text-[10px] font-bold text-[#181a1f] cursor-pointer transition">คัดลอก</button>
+              <button id="btnRegenRoom" type="button" class="rounded-[8px] border b-soft bg-[#fcfcfb] hover:bg-[#eaedf0] px-2 py-1.5 text-[10px] font-bold text-[#5f6672] hover:text-[#181a1f] cursor-pointer transition" title="สุ่มรหัสห้องใหม่">↻</button>
+            </div>
+          </div>
+
+          <div id="rightPeerStatus" class="text-[10px] text-[#5f6672] bg-[#f6f7f8] border b-soft rounded-[8px] px-2.5 py-1.5 leading-snug">
+            กำลังเตรียมช่องเชื่อมต่อ PeerJS...
+          </div>
+
+          <button id="btnRightLaunchRemote" type="button" class="w-full rounded-[10px] bg-[#111316] hover:bg-[#272b33] text-[#f8f9fa] py-2 text-xs font-bold transition cursor-pointer">
+            เปิดหน้า Remote ทดสอบ
+          </button>
+        </section>
+
+        <!-- Connected Devices -->
+        <section class="rounded-[12px] bg-[#fcfcfb] border b-soft shadow-soft p-3 space-y-2">
+          <div class="text-[11px] font-extrabold text-[#111316]">อุปกรณ์ที่เชื่อมต่อ</div>
+          <div id="connectedDevicesList" class="space-y-1.5"></div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- BOTTOM STATUS FOOTER -->
+    <footer class="shrink-0 h-8 px-3 bg-[#f6f7f8] border-t b-soft flex items-center justify-between gap-3 text-[11px] text-[#5f6672]">
+      <div class="truncate">
+        คีย์ลัด: <strong class="text-[#181a1f]">Space / →</strong> ถัดไป · <strong class="text-[#181a1f]">Shift+←</strong> ก่อนหน้า · <strong class="text-[#181a1f]">L</strong> ปักหมุด · <strong class="text-[#181a1f]">G</strong> Slide Sorter
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        <span class="inline-flex items-center gap-1.5 text-[#2c6a50] font-semibold">
+          <span class="w-2 h-2 rounded-full bg-[#2c6a50]"></span>
+          <span>พร้อมใช้งาน</span>
+        </span>
+        <span id="footerMemory" class="hidden sm:inline tabular-nums">Memory: —</span>
+        <span class="hidden md:inline">Local Storage Auto-Save</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. SLIDE SORTER MODAL (Press G)                                       -->
+  <!-- ===================================================================== -->
+  <div id="sorterModal" class="hidden fixed inset-0 z-[90] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-5xl max-h-[85vh] rounded-[16px] bg-[#fcfcfb] border b-soft shadow-2xl flex flex-col overflow-hidden">
+      <div class="shrink-0 px-4 py-3 border-b b-soft flex items-center justify-between gap-3 bg-[#f6f7f8]">
+        <div>
+          <h3 class="text-sm font-extrabold text-[#111316]">Slide Sorter — <span id="sorterTitle">จอ A</span></h3>
+          <p class="text-[11px] text-[#5f6672]">คลิกสไลด์เพื่อกระโดดไปแสดงบนจอที่เลือกทันที</p>
+        </div>
+        <button id="btnCloseSorter" type="button" class="rounded-[8px] border b-soft bg-[#fcfcfb] hover:bg-[#eaedf0] px-3 py-1.5 text-xs font-bold text-[#181a1f] cursor-pointer">ปิด (Esc)</button>
+      </div>
+      <div id="sorterGrid" class="flex-1 min-h-0 overflow-y-auto studio-scroll p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 bg-[#eaedf0]"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. QR CODE PAIRING MODAL                                              -->
+  <!-- ===================================================================== -->
+  <div id="qrModal" class="hidden fixed inset-0 z-[95] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-[16px] bg-[#fcfcfb] border b-soft shadow-2xl p-5 space-y-3.5 max-h-[92dvh] overflow-y-auto studio-scroll">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold text-[#111316]">จับคู่รีโมตมือถือ / แท็บเล็ต</h3>
+          <p class="text-[11px] text-[#5f6672]">สแกน QR Code เพื่อเปิดหน้า Remote</p>
+        </div>
+        <button id="btnCloseQrModal" type="button" class="rounded-[8px] border b-soft hover:bg-[#eaedf0] px-2 py-1 text-xs font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="rounded-[12px] border b-soft bg-white p-4 flex items-center justify-center min-h-[248px]">
+        <div id="modalQrContainer" class="qr-frame w-[216px] h-[216px] flex items-center justify-center"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 rounded-[10px] border b-soft bg-[#f6f7f8] px-3 py-2.5">
+        <div>
+          <div class="text-[10px] text-[#5f6672] font-semibold">รหัสห้อง</div>
+          <div id="modalRoomCode" class="font-mono text-xl font-extrabold tracking-widest text-[#111316]">RM-0000</div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="btnModalCopyCode" type="button" class="rounded-[8px] border b-soft bg-[#fcfcfb] hover:bg-[#eaedf0] px-2.5 py-1.5 text-xs font-bold cursor-pointer">คัดลอกลิงก์</button>
+          <button id="btnModalRegenRoom" type="button" class="rounded-[8px] border b-soft bg-[#fcfcfb] hover:bg-[#eaedf0] px-2.5 py-1.5 text-xs font-bold cursor-pointer" title="สุ่มรหัสห้องใหม่">↻</button>
+        </div>
+      </div>
+
+      <!-- Optional Base URL Override (Shown automatically when opened via file:// or iframe) -->
+      <div id="customBaseUrlBox" class="hidden rounded-[10px] border border-amber-300 bg-amber-50 p-2.5 space-y-1.5">
+        <div class="text-[10px] font-bold text-amber-900">ระบุ URL ของเว็บ (เช่น GitHub Pages) เพื่อสร้าง QR</div>
+        <div class="flex gap-1.5">
+          <input id="customBaseUrlInput" type="url" placeholder="https://username.github.io/slidedeck-pro/" class="flex-1 min-w-0 rounded-[7px] border border-amber-300 bg-white px-2 py-1 text-[11px] text-[#111316] focus:outline-none focus:border-[#111316]" />
+          <button id="btnApplyCustomUrl" type="button" class="shrink-0 rounded-[7px] bg-[#111316] text-white px-2.5 py-1 text-[10px] font-bold cursor-pointer">บันทึก</button>
+        </div>
+      </div>
+
+      <div id="modalShareUrlText" class="text-[10px] text-[#5f6672] bg-[#f6f7f8] border b-soft rounded-[8px] px-2.5 py-1.5 break-all">-</div>
+
+      <button id="btnModalLaunchRemote" type="button" class="w-full rounded-[10px] bg-[#111316] hover:bg-[#272b33] text-[#f8f9fa] py-2.5 text-xs font-bold cursor-pointer">เปิดทดสอบหน้า Remote ทันที</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. REMOTE APPLICATION OVERLAY (Preview & Real PeerJS Mobile Client)   -->
+  <!-- ===================================================================== -->
+  <div id="remoteApp" class="hidden fixed inset-0 z-[110] bg-[#181a1f]/90 backdrop-blur-sm flex flex-col items-center justify-start">
+
+    <!-- Device Preview Switcher Bar (Hidden when opened as real mobile client via ?remote=...) -->
+    <div id="remotePreviewBar" class="w-full shrink-0 bg-[#111316] text-[#f8f9fa] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-white/10">
+      <div class="flex items-center gap-1.5">
+        <span class="text-[11px] font-bold text-white/70 mr-1 hidden sm:inline">ขนาดจำลอง Remote:</span>
+        <button type="button" data-shell="phone" class="remote-shell-btn rounded-[7px] bg-white text-[#111316] px-2.5 py-1 text-[11px] font-bold cursor-pointer">มือถือแนวตั้ง</button>
+        <button type="button" data-shell="tablet" class="remote-shell-btn rounded-[7px] bg-white/10 hover:bg-white/20 text-white px-2.5 py-1 text-[11px] font-semibold cursor-pointer">แท็บเล็ต 2 คอลัมน์</button>
+        <button type="button" data-shell="full" class="remote-shell-btn rounded-[7px] bg-white/10 hover:bg-white/20 text-white px-2.5 py-1 text-[11px] font-semibold cursor-pointer">เต็มจอ 100dvh</button>
+      </div>
+      <button id="btnExitRemoteOverlay" type="button" class="rounded-[7px] bg-white/15 hover:bg-white/25 px-2.5 py-1 text-[11px] font-bold cursor-pointer">✕ กลับ Desktop Studio</button>
+    </div>
+
+    <!-- Centered Adaptive Shell Container -->
+    <div id="remoteShellWrapper" class="flex-1 w-full min-h-0 flex items-center justify-center p-0 sm:p-2 overflow-hidden">
+      <div id="remoteShell" class="remote-shell-phone bg-[#eaedf0] flex flex-col overflow-hidden">
+
+        <!-- PART 1: Compact Top Bar -->
+        <header class="shrink-0 safe-top px-2.5 pb-2 bg-[#fcfcfb] border-b b-soft flex items-center justify-between gap-2">
+          <div class="min-w-0 flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-extrabold text-[#111316] truncate">SlideDeck Pro — Remote</span>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#edf6f1] border border-[#2c6a50]/25 px-2 py-0.5 text-[10px] font-bold text-[#2c6a50]">
+              <span id="remoteConnDot" class="w-1.5 h-1.5 rounded-full bg-[#2c6a50]"></span>
+              <span id="remoteRoomBadge">ห้อง: RM-0000 • เชื่อมต่อแล้ว</span>
+            </span>
+          </div>
+          <button id="btnRemoteHome" type="button" class="shrink-0 rounded-[8px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2.5 py-1 text-[11px] font-bold text-[#181a1f] cursor-pointer">หน้าหลัก ✕</button>
+        </header>
+
+        <!-- PART 2: Quick Action Bar -->
+        <div class="shrink-0 px-2.5 py-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button id="btnRemoteSyncAll" type="button" class="inline-flex items-center gap-1.5 rounded-[10px] border b-soft bg-[#fcfcfb] px-3 py-1.5 text-xs font-bold text-[#181a1f] shadow-soft cursor-pointer transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              <span>ทุกจอ</span>
+            </button>
+            <button id="btnRemoteLaser" type="button" class="inline-flex items-center gap-1.5 rounded-[10px] border b-soft bg-[#fcfcfb] px-3 py-1.5 text-xs font-bold text-[#181a1f] shadow-soft cursor-pointer transition">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#a62626]"></span>
+              <span>เลเซอร์</span>
+            </button>
+          </div>
+          <button id="btnRemotePin" type="button" class="inline-flex items-center gap-1 rounded-[10px] border b-soft bg-[#fcfcfb] px-3 py-1.5 text-xs font-bold text-[#181a1f] shadow-soft cursor-pointer transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+            <span id="remotePinText">ปักหมุด</span>
+          </button>
+        </div>
+
+        <!-- PART 3: Display Control Rows -->
+        <div class="shrink-0 px-2.5 pb-2 max-h-[56%] sm:max-h-[60%] overflow-y-auto studio-scroll">
+          <div class="remote-rows-grid">
+
+            <!-- REMOTE ROW A -->
+            <div class="remote-display-row" data-remote-row="A">
+              <div id="remotePreviewWrapA" class="relative aspect-video w-full rounded-[12px] overflow-hidden border-2 border-[#181a1f] bg-[#111316] shadow-soft touch-strict cursor-pointer">
+                <canvas id="remoteCanvasA" class="w-full h-full block"></canvas>
+                <div id="remoteLaserDotA" class="remote-laser-dot hidden"></div>
+
+                <div class="pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-1">
+                  <span class="rounded-full bg-[#fcfcfb] border b-soft px-2 py-0.5 text-[10px] font-extrabold text-[#111316] shadow-sm">จอ A</span>
+                  <span id="remotePinBadgeA" class="hidden rounded-full bg-amber-300 px-2 py-0.5 text-[9px] font-extrabold text-[#111316]">ปักหมุด</span>
+                </div>
+
+                <button id="btnRemoteMoreA" type="button" class="absolute top-1.5 right-1.5 rounded-full bg-[#fcfcfb]/95 border b-soft w-6 h-6 flex items-center justify-center text-xs font-extrabold text-[#111316] shadow-sm cursor-pointer z-20" title="ตั้งค่าจอ A">⋯</button>
+
+                <div id="remotePopoverA" class="hidden absolute top-9 right-1.5 z-30 rounded-[10px] bg-[#fcfcfb] border b-strong shadow-xl p-1.5 flex flex-col gap-1.5 min-w-[130px]">
+                  <div class="flex items-center justify-between gap-1 rounded-[7px] bg-[#f6f7f8] border b-soft overflow-hidden">
+                    <button id="btnRemoteZoomOutA" type="button" class="px-2 py-1 text-xs font-bold hover:bg-[#eaedf0] cursor-pointer">−</button>
+                    <button id="btnRemoteZoomResetA" type="button" class="px-1 py-1 text-[10px] font-bold tabular-nums cursor-pointer">100%</button>
+                    <button id="btnRemoteZoomInA" type="button" class="px-2 py-1 text-xs font-bold hover:bg-[#eaedf0] cursor-pointer">+</button>
+                  </div>
+                  <button id="btnRemotePopPinA" type="button" class="rounded-[7px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2 py-1 text-[11px] font-bold text-[#181a1f] cursor-pointer">ปักหมุดจอ A</button>
+                </div>
+
+                <span id="remotePagePillA" class="pointer-events-none absolute bottom-1.5 left-1.5 rounded-full bg-[#fcfcfb]/95 border b-soft px-2 py-0.5 text-[10px] font-bold text-[#111316] tabular-nums shadow-sm">หน้า 1 / 8</span>
+                <span id="remotePanHintA" class="hidden pointer-events-none absolute bottom-1.5 right-1.5 rounded-full bg-[#111316]/80 text-[#f8f9fa] px-2 py-0.5 text-[9px] font-semibold">ลากเพื่อเลื่อนภาพ</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btnRemotePrevA" type="button" class="remote-step-btn rounded-[12px] border b-strong bg-[#fcfcfb] hover:bg-[#f6f7f8] text-[#111316] flex flex-col items-center justify-center gap-0.5 shadow-soft cursor-pointer transition">
+                  <span class="text-xl font-extrabold leading-none">‹</span>
+                  <span class="remote-step-label text-[9px] font-bold text-[#5f6672]">ก่อนหน้า</span>
+                </button>
+                <button id="btnRemoteNextA" type="button" class="remote-step-btn rounded-[12px] bg-[#111316] hover:bg-[#272b33] text-[#f8f9fa] flex flex-col items-center justify-center gap-0.5 shadow-soft cursor-pointer transition">
+                  <span class="text-xl font-extrabold leading-none">›</span>
+                  <span class="remote-step-label text-[9px] font-bold text-white/80">ถัดไป</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- REMOTE ROW B -->
+            <div class="remote-display-row" data-remote-row="B">
+              <div id="remotePreviewWrapB" class="relative aspect-video w-full rounded-[12px] overflow-hidden border b-soft bg-[#111316] shadow-soft touch-strict cursor-pointer">
+                <canvas id="remoteCanvasB" class="w-full h-full block"></canvas>
+                <div id="remoteLaserDotB" class="remote-laser-dot hidden"></div>
+
+                <div class="pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-1">
+                  <span class="rounded-full bg-[#fcfcfb] border b-soft px-2 py-0.5 text-[10px] font-extrabold text-[#111316] shadow-sm">จอ B</span>
+                  <span id="remotePinBadgeB" class="hidden rounded-full bg-amber-300 px-2 py-0.5 text-[9px] font-extrabold text-[#111316]">ปักหมุด</span>
+                </div>
+
+                <button id="btnRemoteMoreB" type="button" class="absolute top-1.5 right-1.5 rounded-full bg-[#fcfcfb]/95 border b-soft w-6 h-6 flex items-center justify-center text-xs font-extrabold text-[#111316] shadow-sm cursor-pointer z-20" title="ตั้งค่าจอ B">⋯</button>
+
+                <div id="remotePopoverB" class="hidden absolute top-9 right-1.5 z-30 rounded-[10px] bg-[#fcfcfb] border b-strong shadow-xl p-1.5 flex flex-col gap-1.5 min-w-[130px]">
+                  <div class="flex items-center justify-between gap-1 rounded-[7px] bg-[#f6f7f8] border b-soft overflow-hidden">
+                    <button id="btnRemoteZoomOutB" type="button" class="px-2 py-1 text-xs font-bold hover:bg-[#eaedf0] cursor-pointer">−</button>
+                    <button id="btnRemoteZoomResetB" type="button" class="px-1 py-1 text-[10px] font-bold tabular-nums cursor-pointer">100%</button>
+                    <button id="btnRemoteZoomInB" type="button" class="px-2 py-1 text-xs font-bold hover:bg-[#eaedf0] cursor-pointer">+</button>
+                  </div>
+                  <button id="btnRemotePopPinB" type="button" class="rounded-[7px] border b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] px-2 py-1 text-[11px] font-bold text-[#181a1f] cursor-pointer">ปักหมุดจอ B</button>
+                </div>
+
+                <span id="remotePagePillB" class="pointer-events-none absolute bottom-1.5 left-1.5 rounded-full bg-[#fcfcfb]/95 border b-soft px-2 py-0.5 text-[10px] font-bold text-[#111316] tabular-nums shadow-sm">หน้า 1 / 5</span>
+                <span id="remotePanHintB" class="hidden pointer-events-none absolute bottom-1.5 right-1.5 rounded-full bg-[#111316]/80 text-[#f8f9fa] px-2 py-0.5 text-[9px] font-semibold">ลากเพื่อเลื่อนภาพ</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btnRemotePrevB" type="button" class="remote-step-btn rounded-[12px] border b-strong bg-[#fcfcfb] hover:bg-[#f6f7f8] text-[#111316] flex flex-col items-center justify-center gap-0.5 shadow-soft cursor-pointer transition">
+                  <span class="text-xl font-extrabold leading-none">‹</span>
+                  <span class="remote-step-label text-[9px] font-bold text-[#5f6672]">ก่อนหน้า</span>
+                </button>
+                <button id="btnRemoteNextB" type="button" class="remote-step-btn rounded-[12px] bg-[#111316] hover:bg-[#272b33] text-[#f8f9fa] flex flex-col items-center justify-center gap-0.5 shadow-soft cursor-pointer transition">
+                  <span class="text-xl font-extrabold leading-none">›</span>
+                  <span class="remote-step-label text-[9px] font-bold text-white/80">ถัดไป</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PART 4: Always-Visible Bottom Notes Dock (Shared Unified Notes) -->
+        <section class="flex-1 min-h-[96px] sm:min-h-[120px] px-2.5 safe-bottom flex flex-col">
+          <div class="flex-1 min-h-0 rounded-[12px] bg-[#fcfcfb] border b-soft shadow-soft p-2.5 flex flex-col gap-1.5 overflow-hidden">
+            <div class="shrink-0 flex items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-[#111316] truncate">โน้ต / สคริปต์ผู้บรรยาย</div>
+              <span class="shrink-0 text-[10px] font-semibold text-[#2c6a50]">✓ ซิงค์กับคอมพิวเตอร์แล้ว</span>
+            </div>
+
+            <div class="shrink-0 flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center rounded-[8px] border b-soft bg-[#f6f7f8] overflow-hidden">
+                <button id="btnRemoteNoteMinus" type="button" class="px-2.5 py-1 text-[11px] font-bold hover:bg-[#eaedf0] cursor-pointer">A−</button>
+                <button id="btnRemoteNotePlus" type="button" class="px-2.5 py-1 text-[11px] font-bold hover:bg-[#eaedf0] border-l b-soft cursor-pointer">A+</button>
+                <span id="remoteNoteSizeLabel" class="px-2 text-[10px] font-semibold text-[#5f6672] border-l b-soft tabular-nums">15px</span>
+              </div>
+
+              <div id="remoteMediaBar" class="hidden flex items-center gap-1.5">
+                <button id="btnRemoteMediaPlay" type="button" class="rounded-[8px] bg-[#111316] text-[#f8f9fa] px-2.5 py-1 text-[10px] font-bold cursor-pointer">▶ วิดีโอ</button>
+                <button id="btnRemoteMediaReplay" type="button" class="rounded-[8px] border b-soft bg-[#f6f7f8] text-[#181a1f] px-2.5 py-1 text-[10px] font-bold cursor-pointer">เล่นซ้ำ</button>
+              </div>
+            </div>
+
+            <textarea id="remoteSharedNotes" placeholder="พิมพ์หรือแก้ไขโน้ตผู้บรรยาย..." class="flex-1 min-h-0 w-full rounded-[8px] border b-soft bg-[#f6f7f8]/60 focus:bg-[#fcfcfb] px-2.5 py-2 text-[#181a1f] leading-relaxed focus:outline-none focus:border-[#181a1f] resize-none studio-scroll"></textarea>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. APPLICATION SCRIPT                                                 -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // =================================================================
+      // HELPERS & STORAGE KEYS
+      // =================================================================
+      const $ = (id) => document.getElementById(id);
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+
+      const LS_NOTE_SIZE_D = 'slidedeck_v2_note_size_desktop';
+      const LS_NOTE_SIZE_R = 'slidedeck_v2_note_size_remote';
+      const LS_SHARED_NOTES = 'slidedeck_v2_shared_notes';
+      const LS_DOCK_HEIGHT = 'slidedeck_v2_dock_height';
+      const LS_CUSTOM_URL = 'slidedeck_v2_custom_base_url';
+
+      const DEFAULT_NOTES = [
+        '• สวัสดีผู้ร่วมประชุมทุกท่าน วันนี้เราจะมาสรุปผลการดำเนินงานในไตรมาสที่ 3–4 ประจำปี',
+        '• จอ A แสดงภาพรวมผลประกอบการและกราฟแนวโน้มการเติบโตรายเดือน (14.2%)',
+        '• จอ B สามารถเลือกเปิดไฟล์ Product Roadmap 2027 ควบคู่เพื่อตอบคำถามได้ทันที',
+        '• กดปุ่ม "พร้อมกัน (A+B)" เพื่อเลื่อนทั้งสองจอพร้อมกัน หรือกดแยก A / B ได้ตามจังหวะบรรยาย'
+      ].join('\n');
+
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = 'RM-';
+        for (let i = 0; i < 4; i++) {
+          out += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return out;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function haptic(ms = 12) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(ms);
+        } catch (_) {}
+      }
+
+      function copyTextSafe(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (_) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      let toastTimer = null;
+      function showToast(msg, ms = 2200) {
+        const box = $('toastBox');
+        if (!box) return;
+        box.textContent = String(msg || '');
+        box.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => box.classList.add('hidden'), ms);
+      }
+
+      function waitForLibrary(checkFn, timeoutMs = 6000) {
+        return new Promise((resolve) => {
+          if (checkFn()) return resolve(true);
+          const t0 = Date.now();
+          const id = setInterval(() => {
+            if (checkFn()) {
+              clearInterval(id);
+              resolve(true);
+            } else if (Date.now() - t0 >= timeoutMs) {
+              clearInterval(id);
+              resolve(false);
+            }
+          }, 120);
+        });
+      }
+
+      function timeStampNow() {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+      }
+
+      // Check whether the page runs inside a sandboxed preview / file://
+      function isLocalOrSandbox() {
+        let inIframe = false;
+        try { inIframe = window.self !== window.top; } catch (_) { inIframe = true; }
+        const proto = window.location.protocol || '';
+        const href = window.location.href || '';
+        return (
+          inIframe ||
+          (proto !== 'http:' && proto !== 'https:') ||
+          href.includes('googleusercontent.com') ||
+          href.includes('srcdoc')
+        );
+      }
+
+      // Build live GitHub Pages (or custom override) URL for QR pairing
+      function getRemoteShareUrl() {
+        if (state.customBaseUrl && /^https?:\/\//i.test(state.customBaseUrl)) {
+          try {
+            const u = new URL(state.customBaseUrl);
+            u.searchParams.set('remote', state.roomCode);
+            return u.toString();
+          } catch (_) {
+            const sep = state.customBaseUrl.includes('?') ? '&' : '?';
+            return `${state.customBaseUrl}${sep}remote=${encodeURIComponent(state.roomCode)}`;
+          }
+        }
+        try {
+          const u = new URL(window.location.href);
+          u.hash = '';
+          u.searchParams.delete('remote');
+          u.searchParams.set('remote', state.roomCode);
+          return u.toString();
+        } catch (_) {
+          return `https://username.github.io/slidedeck-pro/?remote=${encodeURIComponent(state.roomCode)}`;
+        }
+      }
+
+      // =================================================================
+      // SAMPLE THAI VECTOR DECKS (Zero external image URLs)
+      // =================================================================
+      function createSampleDecks() {
+        return [
+          {
+            id: 'sample_q4',
+            name: 'Q4_Business_Review_Strategy.pptx',
+            type: 'sample',
+            slides: [
+              { id: 'q4_1', title: 'ภาพรวมผลการดำเนินงานประจำปี', subtitle: 'Annual Business Review & Strategy 2026', layout: 'title', transition: 'Fade 0.8s', hasMedia: false, kpi: 'Q4', accent: '#181a1f' },
+              { id: 'q4_2', title: 'วาระการประชุมวันนี้', subtitle: 'Agenda & Key Topics', layout: 'agenda', transition: '', hasMedia: false, bullets: ['1. สรุปภาพรวมรายได้และการเติบโต 4 ไตรมาส', '2. ตัวชี้วัดหลัก Q3/Q4 และเปรียบเทียบเป้าหมาย', '3. แผนกลยุทธ์และการลงทุนปี 2027', '4. ช่วงถาม-ตอบและข้อเสนอแนะ'] },
+              { id: 'q4_3', title: 'สรุปผลการดำเนินงานและแนวโน้มรายได้', subtitle: 'Company Growth Charts (Jan–Jun)', layout: 'growth', transition: 'Push 0.6s', hasMedia: true, mediaLabel: 'กราฟเคลื่อนไหว (Animation 1/2)', kpi: '+14.2%', kpiLabel: 'Revenue Growth YoY' },
+              { id: 'q4_4', title: 'ตัวชี้วัดหลักไตรมาสที่ 3 (Q3 Metrics)', subtitle: 'Performance Highlights', layout: 'metrics', transition: 'Fade 1.0s', hasMedia: false, cards: [{ l: 'อัตราการเติบโต', v: '30.8%', s: '+4.2% จาก Q2' }, { l: 'ความพึงพอใจลูกค้า', v: '94.6%', s: 'NPS Score 72' }, { l: 'ต้นทุนต่อหน่วย', v: '-8.4%', s: 'ประหยัดกว่าแผน' }] },
+              { id: 'q4_5', title: 'เสาหลักกลยุทธ์ 4 ด้าน', subtitle: 'Strategic Pillars 2026–2027', layout: 'pillars', transition: '', hasMedia: false, pillars: ['ขยายฐานลูกค้า', 'พัฒนาประสบการณ์', 'เพิ่มประสิทธิภาพ', 'นวัตกรรมข้อมูล'] },
+              { id: 'q4_6', title: 'แผนงบประมาณและการลงทุน', subtitle: 'Financial Allocation Plan', layout: 'bars', transition: 'Fade 0.7s', hasMedia: false, bars: [65, 82, 54, 92, 74, 88], barLabels: ['R&D', 'การตลาด', 'ระบบคลาวด์', 'บริการ', 'บุคลากร', 'สำรอง'] },
+              { id: 'q4_7', title: 'เปรียบเทียบยอดขายแยกภูมิภาค', subtitle: 'Regional Video Overview', layout: 'video', transition: 'Zoom 0.9s', hasMedia: true, mediaLabel: 'วิดีโอสาธิตตลาด (01:20)' },
+              { id: 'q4_8', title: 'ขอบคุณและเปิดช่วงถาม-ตอบ', subtitle: 'Thank You & Q&A Session', layout: 'closing', transition: 'Fade 1.0s', hasMedia: false }
+            ]
+          },
+          {
+            id: 'sample_roadmap',
+            name: 'Product_Roadmap_2027.pdf',
+            type: 'sample',
+            slides: [
+              { id: 'rm_1', title: 'Product Roadmap 2027', subtitle: 'วิสัยทัศน์และแผนพัฒนาระบบถัดไป', layout: 'title', transition: 'Fade 0.6s', hasMedia: false, kpi: '2027', accent: '#272b33' },
+              { id: 'rm_2', title: 'โครงสร้างแพลตฟอร์มรุ่นใหม่', subtitle: 'Multi-Screen Studio Architecture', layout: 'pillars', transition: '', hasMedia: false, pillars: ['Vector PDF', 'Sync A/B', 'Mobile Remote', 'Cloud Room'] },
+              { id: 'rm_3', title: 'ความสามารถ Mobile Remote v2', subtitle: 'ออกแบบเพื่อการถือควบคุมมือเดียว', layout: 'metrics', transition: 'Slide 0.5s', hasMedia: true, mediaLabel: 'สาธิตเลเซอร์และซูม (Interactive)', cards: [{ l: 'ความหน่วง', v: '< 45ms', s: 'WebRTC / Peer' }, { l: 'ซูมภาพ', v: '400%', s: 'Pinch & Pan' }, { l: 'รองรับจอ', v: 'A / B+', s: 'คุมอิสระ' }] },
+              { id: 'rm_4', title: 'ไทม์ไลน์การปล่อยฟีเจอร์รายไตรมาส', subtitle: 'Quarterly Delivery Milestones', layout: 'bars', transition: '', hasMedia: false, bars: [45, 70, 88, 100], barLabels: ['Q1', 'Q2', 'Q3', 'Q4'] },
+              { id: 'rm_5', title: 'สรุปเป้าหมายความสำเร็จ', subtitle: 'Target KPIs for 2027', layout: 'agenda', transition: 'Fade 0.8s', hasMedia: false, bullets: ['• เพิ่มประสิทธิภาพทีมบรรยายลดเวลาสลับไฟล์ 60%', '• รองรับอุปกรณ์มือถือและแท็บเล็ตทุกขนาดหน้าจอ', '• ซิงค์โน้ตผู้บรรยายสองทางแบบไม่มีสะดุด'] }
+            ]
+          }
+        ];
+      }
+
+      // =================================================================
+      // STATE
+      // =================================================================
+      const state = {
+        decks: createSampleDecks(),
+        displays: {
+          A: { id: 'A', deckId: 'sample_q4', pageIdx: 2, isLocked: false, zoom: 1, panX: 0.5, panY: 0.5, muted: false },
+          B: { id: 'B', deckId: 'sample_roadmap', pageIdx: 2, isLocked: false, zoom: 1, panX: 0.5, panY: 0.5, muted: false }
+        },
+        activeDisplay: 'A',
+        syncAll: false,
+        tool: 'none', // 'none' | 'laser' | 'pen' | 'eraser'
+        remoteLaserMode: false,
+        laser: null, // { scope: 'A'|'B'|'all', x, y }
+        strokesBySlide: {}, // slideId -> [{ color, width, points:[{x,y}] }]
+        sharedNotes: DEFAULT_NOTES,
+        desktopNoteSize: 14,
+        remoteNoteSize: 15,
+        dockHeight: null,
+        dockTab: 'notes',
+        slideSearch: '',
+        slideFilter: 'all',
+        roomCode: generateRoomCode(),
+        customBaseUrl: '',
+        remoteOpen: false,
+        remoteShellMode: 'phone',
+        mediaPlaying: false,
+        mediaProgress: 0,
+        mediaTimer: null,
+        timerRunning: false,
+        timerSec: 0,
+        timerInterval: null,
+        activity: [],
+        popouts: {},
+
+        // PeerJS Real-Time Remote Sync
+        hostPeer: null,
+        hostConns: {},
+        peerHostStatus: 'กำลังเตรียมช่องเชื่อมต่อ PeerJS...',
+        isRemoteClient: false,
+        clientPeer: null,
+        clientConn: null,
+        clientConnState: 'connecting', // 'connecting' | 'connected' | 'closed' | 'error'
+        clientMeta: { A: null, B: null },
+        clientPreviewImgs: {}, // slideId -> HTMLImageElement
+        notesBroadcastTimer: null,
+        laserSendLast: 0
+      };
+
+      // Restore persisted preferences safely
+      try {
+        const snD = Number(localStorage.getItem(LS_NOTE_SIZE_D));
+        if (snD >= 12 && snD <= 24) state.desktopNoteSize = snD;
+        const snR = Number(localStorage.getItem(LS_NOTE_SIZE_R));
+        if (snR >= 12 && snR <= 28) state.remoteNoteSize = snR;
+        const savedNotes = localStorage.getItem(LS_SHARED_NOTES);
+        if (typeof savedNotes === 'string') state.sharedNotes = savedNotes;
+        const savedDockH = Number(localStorage.getItem(LS_DOCK_HEIGHT));
+        if (Number.isFinite(savedDockH) && savedDockH >= 128 && savedDockH <= 800) state.dockHeight = savedDockH;
+        state.customBaseUrl = localStorage.getItem(LS_CUSTOM_URL) || '';
+      } catch (_) {}
+
+      function logActivity(text) {
+        state.activity.unshift({ time: timeStampNow(), text });
+        if (state.activity.length > 40) state.activity.pop();
+        renderActivityLog();
+      }
+
+      function getDeck(deckId) {
+        return state.decks.find((d) => d.id === deckId) || state.decks[0] || null;
+      }
+
+      function getCurrentSlide(dispId) {
+        const d = state.displays[dispId];
+        const deck = getDeck(d.deckId);
+        if (!deck || !deck.slides.length) return null;
+        d.pageIdx = clamp(d.pageIdx, 0, deck.slides.length - 1);
+        return deck.slides[d.pageIdx];
+      }
+
+      // =================================================================
+      // VECTOR SLIDE RENDERER (Crisp 16:9 canvas rendering for Sample + PDF)
+      // =================================================================
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function renderSampleSlideVector(ctx, w, h, slide, pageIdx, total, deckName) {
+        ctx.fillStyle = '#fcfcfb';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(24,26,31,0.035)';
+        ctx.lineWidth = 1;
+        const step = Math.round(w / 16);
+        for (let gx = step; gx < w; gx += step) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+
+        const padX = w * 0.06;
+        const padY = h * 0.08;
+        const fontMain = '"Inter","Noto Sans Thai","Sarabun",sans-serif';
+
+        if (slide.layout === 'title') {
+          ctx.fillStyle = '#111316';
+          ctx.fillRect(0, 0, w * 0.018, h);
+
+          ctx.fillStyle = '#181a1f';
+          ctx.font = `800 ${Math.round(h * 0.036)}px ${fontMain}`;
+          ctx.fillText(deckName.toUpperCase(), padX, padY + h * 0.08);
+
+          ctx.fillStyle = '#111316';
+          ctx.font = `800 ${Math.round(h * 0.095)}px ${fontMain}`;
+          ctx.fillText(slide.title, padX, h * 0.45, w * 0.72);
+
+          ctx.fillStyle = '#5f6672';
+          ctx.font = `500 ${Math.round(h * 0.045)}px ${fontMain}`;
+          ctx.fillText(slide.subtitle || '', padX, h * 0.56, w * 0.72);
+
+          roundRectPath(ctx, w * 0.78, h * 0.28, w * 0.16, h * 0.42, h * 0.03);
+          ctx.fillStyle = slide.accent || '#181a1f';
+          ctx.fill();
+          ctx.fillStyle = '#f8f9fa';
+          ctx.font = `800 ${Math.round(h * 0.11)}px ${fontMain}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(slide.kpi || 'PRO', w * 0.86, h * 0.49);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+        } else if (slide.layout === 'closing') {
+          ctx.fillStyle = '#111316';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#f8f9fa';
+          ctx.textAlign = 'center';
+          ctx.font = `800 ${Math.round(h * 0.095)}px ${fontMain}`;
+          ctx.fillText(slide.title, w / 2, h * 0.46);
+          ctx.fillStyle = 'rgba(248,249,250,0.65)';
+          ctx.font = `500 ${Math.round(h * 0.042)}px ${fontMain}`;
+          ctx.fillText(slide.subtitle || '', w / 2, h * 0.58);
+          ctx.textAlign = 'left';
+        } else {
+          ctx.fillStyle = '#111316';
+          ctx.font = `800 ${Math.round(h * 0.068)}px ${fontMain}`;
+          ctx.fillText(`Slide ${pageIdx + 1}: ${slide.title}`, padX, padY + h * 0.06, w - padX * 2);
+
+          ctx.fillStyle = '#5f6672';
+          ctx.font = `500 ${Math.round(h * 0.034)}px ${fontMain}`;
+          ctx.fillText(slide.subtitle || '', padX, padY + h * 0.12, w - padX * 2);
+
+          ctx.fillStyle = 'rgba(24,26,31,0.1)';
+          ctx.fillRect(padX, padY + h * 0.155, w - padX * 2, 1.5);
+
+          const cy = padY + h * 0.2;
+          const ch = h - cy - padY * 1.1;
+
+          if (slide.layout === 'growth') {
+            const lw = (w - padX * 2.3) * 0.65;
+            roundRectPath(ctx, padX, cy, lw, ch, h * 0.025);
+            ctx.fillStyle = '#f6f7f8';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(24,26,31,0.1)';
+            ctx.stroke();
+
+            const vals = [32, 48, 44, 68, 76, 92];
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+            const bx0 = padX + lw * 0.08;
+            const bw = (lw * 0.84) / vals.length;
+            const base = cy + ch * 0.84;
+            const maxH = ch * 0.62;
+            vals.forEach((v, i) => {
+              const bh = (v / 100) * maxH;
+              roundRectPath(ctx, bx0 + i * bw + bw * 0.18, base - bh, bw * 0.64, bh, 4);
+              ctx.fillStyle = i === vals.length - 1 ? '#111316' : '#858c98';
+              ctx.fill();
+              ctx.fillStyle = '#5f6672';
+              ctx.font = `600 ${Math.round(h * 0.028)}px ${fontMain}`;
+              ctx.textAlign = 'center';
+              ctx.fillText(months[i], bx0 + i * bw + bw * 0.5, cy + ch * 0.93);
+            });
+            ctx.textAlign = 'left';
+
+            ctx.beginPath();
+            vals.forEach((v, i) => {
+              const px = bx0 + i * bw + bw * 0.5;
+              const py = base - (v / 100) * maxH - h * 0.03;
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            });
+            ctx.strokeStyle = '#181a1f';
+            ctx.lineWidth = Math.max(2, h * 0.006);
+            ctx.stroke();
+
+            const rx = padX + lw + w * 0.025;
+            const rw = w - padX - rx;
+            roundRectPath(ctx, rx, cy, rw, ch * 0.47, h * 0.025);
+            ctx.fillStyle = '#111316';
+            ctx.fill();
+            ctx.fillStyle = 'rgba(248,249,250,0.7)';
+            ctx.font = `600 ${Math.round(h * 0.029)}px ${fontMain}`;
+            ctx.fillText(slide.kpiLabel || 'Growth', rx + rw * 0.1, cy + ch * 0.16);
+            ctx.fillStyle = '#f8f9fa';
+            ctx.font = `800 ${Math.round(h * 0.11)}px ${fontMain}`;
+            ctx.fillText(slide.kpi || '+14.2%', rx + rw * 0.1, cy + ch * 0.36);
+
+            roundRectPath(ctx, rx, cy + ch * 0.53, rw, ch * 0.47, h * 0.025);
+            ctx.fillStyle = '#f6f7f8';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(24,26,31,0.12)';
+            ctx.stroke();
+            ctx.fillStyle = '#5f6672';
+            ctx.font = `600 ${Math.round(h * 0.028)}px ${fontMain}`;
+            ctx.fillText('อัตราแปลงเป็นลูกค้า', rx + rw * 0.1, cy + ch * 0.69);
+            ctx.fillStyle = '#111316';
+            ctx.font = `800 ${Math.round(h * 0.085)}px ${fontMain}`;
+            ctx.fillText('28.4%', rx + rw * 0.1, cy + ch * 0.88);
+          } else if (slide.layout === 'metrics') {
+            const cards = slide.cards || [];
+            const gap = w * 0.025;
+            const cw = (w - padX * 2 - gap * (cards.length - 1)) / Math.max(1, cards.length);
+            cards.forEach((c, i) => {
+              const cx = padX + i * (cw + gap);
+              roundRectPath(ctx, cx, cy, cw, ch, h * 0.03);
+              ctx.fillStyle = i === 0 ? '#111316' : '#f6f7f8';
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(24,26,31,0.1)';
+              ctx.stroke();
+
+              ctx.fillStyle = i === 0 ? 'rgba(248,249,250,0.7)' : '#5f6672';
+              ctx.font = `700 ${Math.round(h * 0.036)}px ${fontMain}`;
+              ctx.fillText(c.l, cx + cw * 0.1, cy + ch * 0.24, cw * 0.8);
+
+              ctx.fillStyle = i === 0 ? '#f8f9fa' : '#111316';
+              ctx.font = `800 ${Math.round(h * 0.125)}px ${fontMain}`;
+              ctx.fillText(c.v, cx + cw * 0.1, cy + ch * 0.58, cw * 0.8);
+
+              ctx.fillStyle = i === 0 ? 'rgba(248,249,250,0.65)' : '#2c6a50';
+              ctx.font = `600 ${Math.round(h * 0.032)}px ${fontMain}`;
+              ctx.fillText(c.s, cx + cw * 0.1, cy + ch * 0.78, cw * 0.8);
+            });
+          } else if (slide.layout === 'pillars') {
+            const items = slide.pillars || [];
+            const gap = w * 0.02;
+            const cw = (w - padX * 2 - gap * (items.length - 1)) / Math.max(1, items.length);
+            items.forEach((txt, i) => {
+              const cx = padX + i * (cw + gap);
+              roundRectPath(ctx, cx, cy, cw, ch, h * 0.025);
+              ctx.fillStyle = i % 2 === 0 ? '#f6f7f8' : '#eaedf0';
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(24,26,31,0.12)';
+              ctx.stroke();
+
+              roundRectPath(ctx, cx + cw * 0.12, cy + ch * 0.12, h * 0.09, h * 0.09, h * 0.02);
+              ctx.fillStyle = '#111316';
+              ctx.fill();
+              ctx.fillStyle = '#f8f9fa';
+              ctx.font = `800 ${Math.round(h * 0.042)}px ${fontMain}`;
+              ctx.fillText(`0${i + 1}`, cx + cw * 0.12 + h * 0.018, cy + ch * 0.12 + h * 0.062);
+
+              ctx.fillStyle = '#111316';
+              ctx.font = `800 ${Math.round(h * 0.044)}px ${fontMain}`;
+              ctx.fillText(txt, cx + cw * 0.12, cy + ch * 0.56, cw * 0.76);
+
+              ctx.fillStyle = '#5f6672';
+              ctx.fillRect(cx + cw * 0.12, cy + ch * 0.68, cw * 0.55, Math.max(2, h * 0.008));
+              ctx.fillStyle = 'rgba(95,102,114,0.45)';
+              ctx.fillRect(cx + cw * 0.12, cy + ch * 0.75, cw * 0.72, Math.max(2, h * 0.008));
+            });
+          } else if (slide.layout === 'bars') {
+            const bars = slide.bars || [40, 60, 80];
+            const labels = slide.barLabels || [];
+            roundRectPath(ctx, padX, cy, w - padX * 2, ch, h * 0.025);
+            ctx.fillStyle = '#f6f7f8';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(24,26,31,0.1)';
+            ctx.stroke();
+
+            const bx0 = padX + w * 0.06;
+            const bw = (w - padX * 2 - w * 0.12) / bars.length;
+            const base = cy + ch * 0.84;
+            const maxH = ch * 0.64;
+            bars.forEach((v, i) => {
+              const bh = (v / 100) * maxH;
+              roundRectPath(ctx, bx0 + i * bw + bw * 0.18, base - bh, bw * 0.64, bh, 5);
+              ctx.fillStyle = v === Math.max(...bars) ? '#111316' : '#6c7380';
+              ctx.fill();
+              ctx.fillStyle = '#111316';
+              ctx.font = `700 ${Math.round(h * 0.032)}px ${fontMain}`;
+              ctx.textAlign = 'center';
+              ctx.fillText(`${v}%`, bx0 + i * bw + bw * 0.5, base - bh - h * 0.02);
+              ctx.fillStyle = '#5f6672';
+              ctx.font = `600 ${Math.round(h * 0.028)}px ${fontMain}`;
+              ctx.fillText(labels[i] || '', bx0 + i * bw + bw * 0.5, cy + ch * 0.93);
+            });
+            ctx.textAlign = 'left';
+          } else if (slide.layout === 'video') {
+            roundRectPath(ctx, padX, cy, w - padX * 2, ch, h * 0.03);
+            ctx.fillStyle = '#181a1f';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(w / 2, cy + ch * 0.48, h * 0.11, 0, Math.PI * 2);
+            ctx.fillStyle = state.mediaPlaying ? '#2c6a50' : 'rgba(248,249,250,0.92)';
+            ctx.fill();
+
+            ctx.fillStyle = state.mediaPlaying ? '#ffffff' : '#111316';
+            if (state.mediaPlaying) {
+              ctx.fillRect(w / 2 - h * 0.03, cy + ch * 0.48 - h * 0.04, h * 0.02, h * 0.08);
+              ctx.fillRect(w / 2 + h * 0.01, cy + ch * 0.48 - h * 0.04, h * 0.02, h * 0.08);
+            } else {
+              ctx.beginPath();
+              ctx.moveTo(w / 2 - h * 0.025, cy + ch * 0.48 - h * 0.045);
+              ctx.lineTo(w / 2 + h * 0.045, cy + ch * 0.48);
+              ctx.lineTo(w / 2 - h * 0.025, cy + ch * 0.48 + h * 0.045);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            const pbX = padX + w * 0.06;
+            const pbW = w - padX * 2 - w * 0.12;
+            const pbY = cy + ch * 0.84;
+            roundRectPath(ctx, pbX, pbY, pbW, h * 0.02, 99);
+            ctx.fillStyle = 'rgba(255,255,255,0.22)';
+            ctx.fill();
+            roundRectPath(ctx, pbX, pbY, Math.max(h * 0.02, pbW * (state.mediaProgress / 100)), h * 0.02, 99);
+            ctx.fillStyle = '#f8f9fa';
+            ctx.fill();
+          } else {
+            const bullets = slide.bullets || [];
+            bullets.forEach((b, i) => {
+              const by = cy + ch * (0.14 + i * 0.21);
+              roundRectPath(ctx, padX, by - h * 0.055, w - padX * 2, h * 0.115, h * 0.02);
+              ctx.fillStyle = i % 2 === 0 ? '#f6f7f8' : '#fcfcfb';
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(24,26,31,0.09)';
+              ctx.stroke();
+
+              ctx.fillStyle = '#181a1f';
+              ctx.font = `600 ${Math.round(h * 0.041)}px ${fontMain}`;
+              ctx.fillText(b, padX + w * 0.03, by + h * 0.015, w - padX * 2.5);
+            });
+          }
+        }
+
+        ctx.fillStyle = slide.layout === 'closing' ? 'rgba(248,249,250,0.45)' : 'rgba(95,102,114,0.65)';
+        ctx.font = `600 ${Math.round(h * 0.025)}px ${fontMain}`;
+        ctx.textAlign = 'right';
+        ctx.fillText(`${pageIdx + 1} / ${total}`, w - padX, h - h * 0.035);
+        ctx.textAlign = 'left';
+      }
+
+      async function ensurePdfSlideImage(slide) {
+        if (!slide || slide.type !== 'pdf' || !slide.pdfDoc) return null;
+        if (slide._cachedCanvas) return slide._cachedCanvas;
+        if (slide._renderPromise) return slide._renderPromise;
+
+        slide._renderPromise = (async () => {
+          const page = await slide.pdfDoc.getPage(slide.pageNum);
+          const vp1 = page.getViewport({ scale: 1.0 });
+          const scale = clamp(1600 / Math.max(vp1.width, vp1.height), 1.0, 2.5);
+          const vp = page.getViewport({ scale });
+          const off = document.createElement('canvas');
+          off.width = Math.round(vp.width);
+          off.height = Math.round(vp.height);
+          const ctx = off.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, off.width, off.height);
+          await page.render({ canvasContext: ctx, viewport: vp, intent: 'display' }).promise;
+          slide._cachedCanvas = off;
+          slide._aspect = vp.width / vp.height;
+          return off;
+        })().catch((err) => {
+          console.warn('[SlideDeck] PDF render warning:', err);
+          return null;
+        }).finally(() => {
+          slide._renderPromise = null;
+        });
+
+        return slide._renderPromise;
+      }
+
+      async function getPdfRemotePreviewDataUrl(slide) {
+        if (!slide || slide.type !== 'pdf') return '';
+        if (slide._remotePreviewUrl) return slide._remotePreviewUrl;
+        await ensurePdfSlideImage(slide);
+        if (!slide._cachedCanvas) return '';
+        const src = slide._cachedCanvas;
+        const scale = Math.min(1, 960 / Math.max(src.width, src.height));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(src.width * scale));
+        c.height = Math.max(1, Math.round(src.height * scale));
+        const ctx = c.getContext('2d');
+        ctx.drawImage(src, 0, 0, c.width, c.height);
+        try { slide._remotePreviewUrl = c.toDataURL('image/jpeg', 0.8); } catch (_) { slide._remotePreviewUrl = ''; }
+        c.width = 0; c.height = 0;
+        return slide._remotePreviewUrl;
+      }
+
+      function computeSlideRect(cw, ch, disp, aspect = 16 / 9) {
+        const scale = Math.min(cw / aspect, ch);
+        const fitW = aspect * scale;
+        const fitH = scale;
+        const z = disp ? clamp(disp.zoom || 1, 1, 4) : 1;
+        const px = disp ? clamp(disp.panX ?? 0.5, 0, 1) : 0.5;
+        const py = disp ? clamp(disp.panY ?? 0.5, 0, 1) : 0.5;
+        const rw = fitW * z;
+        const rh = fitH * z;
+        const rx = rw <= cw ? (cw - rw) / 2 : clamp(cw / 2 - px * rw, cw - rw, 0);
+        const ry = rh <= ch ? (ch - rh) / 2 : clamp(ch / 2 - py * rh, ch - rh, 0);
+        return { x: rx, y: ry, w: rw, h: rh, z };
+      }
+
+      function paintSlideCanvas(canvas, dispId, includeOverlay = false) {
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const cssW = rect.width;
+        const cssH = rect.height;
+        if (cssW < 8 || cssH < 8) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cw = Math.round(cssW * dpr);
+        const ch = Math.round(cssH * dpr);
+        if (canvas.width !== cw || canvas.height !== ch) {
+          canvas.width = cw;
+          canvas.height = ch;
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#111316';
+        ctx.fillRect(0, 0, cw, ch);
+
+        const disp = state.displays[dispId];
+
+        // Real Mobile Remote Client rendering (supports sample vector + streamed PDF preview)
+        if (state.isRemoteClient) {
+          const meta = state.clientMeta[dispId];
+          if (!meta) {
+            ctx.fillStyle = 'rgba(248,249,250,0.7)';
+            ctx.font = `600 ${Math.round(ch * 0.075)}px "Inter","Noto Sans Thai",sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(state.clientConnState === 'connected' ? 'กำลังซิงค์สไลด์...' : 'กำลังเชื่อมต่อคอมพิวเตอร์...', cw / 2, ch / 2);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            return;
+          }
+
+          const ar = meta.aspect || 16 / 9;
+          const r = computeSlideRect(cw, ch, disp, ar);
+          if (meta.slideType === 'pdf') {
+            const img = state.clientPreviewImgs[meta.slideId];
+            if (img && img.complete && img.naturalWidth > 0) {
+              ctx.drawImage(img, r.x, r.y, r.w, r.h);
+            } else {
+              ctx.fillStyle = '#272b33';
+              ctx.fillRect(r.x, r.y, r.w, r.h);
+              ctx.fillStyle = '#f8f9fa';
+              ctx.font = `600 ${Math.round(ch * 0.06)}px "Inter","Noto Sans Thai",sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(`กำลังโหลดหน้า ${meta.pageIdx + 1}...`, cw / 2, ch / 2);
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'alphabetic';
+            }
+          } else {
+            const deck = state.decks.find((dk) => dk.id === meta.deckId);
+            const slide = deck && deck.slides[meta.pageIdx];
+            if (slide) {
+              ctx.save();
+              ctx.translate(r.x, r.y);
+              ctx.beginPath();
+              ctx.rect(0, 0, r.w, r.h);
+              ctx.clip();
+              renderSampleSlideVector(ctx, r.w, r.h, slide, meta.pageIdx, meta.total, meta.deckName);
+              ctx.restore();
+            }
+          }
+          if (includeOverlay) {
+            drawOverlayContent(ctx, cw, ch, dispId, { id: meta.slideId, _aspect: ar });
+          }
+          return;
+        }
+
+        const deck = getDeck(disp.deckId);
+        const slide = getCurrentSlide(dispId);
+        if (!slide || !deck) {
+          ctx.fillStyle = 'rgba(248,249,250,0.6)';
+          ctx.font = `600 ${Math.round(ch * 0.08)}px "Inter","Noto Sans Thai",sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`ยังไม่มีสไลด์ในจอ ${dispId}`, cw / 2, ch / 2);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          return;
+        }
+
+        const ar = slide._aspect || 16 / 9;
+        const r = computeSlideRect(cw, ch, disp, ar);
+
+        if (slide.type === 'pdf') {
+          if (slide._cachedCanvas) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(slide._cachedCanvas, r.x, r.y, r.w, r.h);
+          } else {
+            ctx.fillStyle = '#272b33';
+            ctx.fillRect(r.x, r.y, r.w, r.h);
+            ctx.fillStyle = '#f8f9fa';
+            ctx.font = `600 ${Math.round(ch * 0.06)}px "Inter","Noto Sans Thai",sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`กำลังโหลดหน้า ${disp.pageIdx + 1}...`, cw / 2, ch / 2);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            ensurePdfSlideImage(slide).then(() => {
+              paintAllCanvases();
+              broadcastHostState(true);
+            });
+          }
+        } else {
+          ctx.save();
+          ctx.translate(r.x, r.y);
+          ctx.beginPath();
+          ctx.rect(0, 0, r.w, r.h);
+          ctx.clip();
+          renderSampleSlideVector(ctx, r.w, r.h, slide, disp.pageIdx, deck.slides.length, deck.name);
+          ctx.restore();
+        }
+
+        if (includeOverlay) {
+          drawOverlayContent(ctx, cw, ch, dispId, slide);
+        }
+      }
+
+      function drawOverlayContent(ctx, cw, ch, dispId, slide) {
+        if (!slide) return;
+        const disp = state.displays[dispId];
+        const r = computeSlideRect(cw, ch, disp, slide._aspect || 16 / 9);
+        const strokes = state.strokesBySlide[slide.id] || [];
+
+        if (strokes.length > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(r.x, r.y, r.w, r.h);
+          ctx.clip();
+          strokes.forEach((st) => {
+            if (!st.points || !st.points.length) return;
+            ctx.strokeStyle = st.color || '#a62626';
+            ctx.lineWidth = Math.max(2, r.w * (st.width || 0.0045));
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            st.points.forEach((pt, idx) => {
+              const px = r.x + pt.x * r.w;
+              const py = r.y + pt.y * r.h;
+              if (idx === 0) {
+                ctx.moveTo(px, py);
+                if (st.points.length === 1) ctx.lineTo(px + 0.1, py + 0.1);
+              } else {
+                ctx.lineTo(px, py);
+              }
+            });
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+
+        if (state.laser && (state.laser.scope === 'all' || state.laser.scope === dispId)) {
+          const lx = r.x + state.laser.x * r.w;
+          const ly = r.y + state.laser.y * r.h;
+          const rad = clamp(Math.min(cw, ch) * 0.015, 4, 10);
+          ctx.save();
+          const g = ctx.createRadialGradient(lx, ly, rad * 0.2, lx, ly, rad * 2.5);
+          g.addColorStop(0, 'rgba(239,68,68,0.95)');
+          g.addColorStop(0.45, 'rgba(239,68,68,0.45)');
+          g.addColorStop(1, 'rgba(239,68,68,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(lx, ly, rad * 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(lx, ly, rad * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(lx, ly, rad * 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function paintOverlayCanvas(dispId) {
+        const canvas = $(`studioOverlay${dispId}`);
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width < 8 || rect.height < 8) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cw = Math.round(rect.width * dpr);
+        const ch = Math.round(rect.height * dpr);
+        if (canvas.width !== cw || canvas.height !== ch) {
+          canvas.width = cw;
+          canvas.height = ch;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, cw, ch);
+        drawOverlayContent(ctx, cw, ch, dispId, getCurrentSlide(dispId));
+
+        if (state.tool === 'pen') canvas.style.cursor = 'crosshair';
+        else if (state.tool === 'eraser') canvas.style.cursor = 'cell';
+        else if (state.tool === 'laser') canvas.style.cursor = 'none';
+        else canvas.style.cursor = (state.displays[dispId].zoom || 1) > 1.01 ? 'grab' : 'pointer';
+      }
+
+      function paintRemoteLaserDot(dispId) {
+        const dot = $(`remoteLaserDot${dispId}`);
+        if (!dot) return;
+        if (state.laser && (state.laser.scope === 'all' || state.laser.scope === dispId)) {
+          dot.style.left = `${state.laser.x * 100}%`;
+          dot.style.top = `${state.laser.y * 100}%`;
+          dot.classList.remove('hidden');
+        } else {
+          dot.classList.add('hidden');
+        }
+      }
+
+      function paintAllCanvases() {
+        ['A', 'B'].forEach((id) => {
+          if (!state.isRemoteClient) {
+            paintSlideCanvas($(`studioCanvas${id}`), id, false);
+            paintOverlayCanvas(id);
+            paintPopout(id);
+          }
+          if (state.remoteOpen) {
+            paintSlideCanvas($(`remoteCanvas${id}`), id, true);
+            paintRemoteLaserDot(id);
+          }
+        });
+      }
+
+      // =================================================================
+      // UI SYNCHRONIZATION
+      // =================================================================
+      function renderDeckSelects() {
+        ['A', 'B'].forEach((id) => {
+          const sel = $(`deckSelect${id}`);
+          if (!sel) return;
+          const curVal = state.displays[id].deckId;
+          sel.innerHTML = '';
+          state.decks.forEach((deck) => {
+            const opt = document.createElement('option');
+            opt.value = deck.id;
+            opt.textContent = `${deck.name} (${deck.slides.length} หน้า)`;
+            opt.selected = deck.id === curVal;
+            sel.appendChild(opt);
+          });
+        });
+      }
+
+      function renderDeckLibraryChips() {
+        const host = $('deckLibraryChips');
+        const countEl = $('deckLibraryCount');
+        const labelEl = $('leftActiveDisplayLabel');
+        if (countEl) countEl.textContent = String(state.decks.length);
+        if (labelEl) labelEl.textContent = `จอ ${state.activeDisplay}`;
+        if (!host) return;
+        host.innerHTML = '';
+
+        const activeDeckId = state.displays[state.activeDisplay].deckId;
+        state.decks.forEach((deck) => {
+          const row = document.createElement('div');
+          const isCur = deck.id === activeDeckId;
+          row.className = `flex items-center justify-between gap-1 rounded-[7px] border px-2 py-1 text-[10px] font-semibold cursor-pointer transition ${
+            isCur ? 'bg-[#111316] text-[#f8f9fa] border-[#111316]' : 'bg-[#fcfcfb] text-[#181a1f] b-soft hover:bg-[#eaedf0]'
+          }`;
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'truncate flex-1';
+          nameSpan.textContent = `${deck.name} (${deck.slides.length})`;
+          row.appendChild(nameSpan);
+
+          if (state.decks.length > 1) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = `shrink-0 rounded px-1 hover:bg-red-500/20 ${isCur ? 'text-white/70 hover:text-white' : 'text-[#5f6672] hover:text-[#a62626]'}`;
+            delBtn.textContent = '✕';
+            delBtn.title = 'ลบไฟล์ออกจากคลัง';
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              removeDeck(deck.id);
+            });
+            row.appendChild(delBtn);
+          }
+
+          row.addEventListener('click', () => {
+            assignDeckToDisplay(state.activeDisplay, deck.id);
+          });
+
+          host.appendChild(row);
+        });
+      }
+
+      function renderThumbnails() {
+        const list = $('thumbnailList');
+        if (!list) return;
+        list.innerHTML = '';
+
+        const activeId = state.activeDisplay;
+        const deck = getDeck(state.displays[activeId].deckId);
+        if (!deck) return;
+
+        const q = state.slideSearch.trim().toLowerCase();
+        const filtered = deck.slides
+          .map((slide, idx) => ({ slide, idx }))
+          .filter(({ slide, idx }) => {
+            if (state.slideFilter === 'media' && !slide.hasMedia) return false;
+            if (state.slideFilter === 'transition' && !slide.transition) return false;
+            if (!q) return true;
+            return (
+              String(idx + 1).includes(q) ||
+              (slide.title || '').toLowerCase().includes(q) ||
+              (slide.subtitle || '').toLowerCase().includes(q)
+            );
+          });
+
+        if (!filtered.length) {
+          list.innerHTML = '<div class="py-8 px-3 text-center text-[11px] text-[#5f6672]">ไม่พบสไลด์ที่ตรงกับตัวกรอง</div>';
+          return;
+        }
+
+        filtered.forEach(({ slide, idx }) => {
+          const onA = state.displays.A.deckId === deck.id && state.displays.A.pageIdx === idx;
+          const onB = state.displays.B.deckId === deck.id && state.displays.B.pageIdx === idx;
+          const isCur = state.displays[activeId].pageIdx === idx;
+
+          const card = document.createElement('div');
+          card.className = `flex items-start gap-2 rounded-[10px] border p-1.5 cursor-pointer transition ${
+            isCur ? 'border-2 border-[#181a1f] bg-[#fcfcfb] shadow-soft' : 'b-soft bg-[#fcfcfb]/75 hover:bg-[#fcfcfb]'
+          }`;
+
+          const num = document.createElement('div');
+          num.className = `w-4 pt-1 text-[10px] font-bold tabular-nums text-right shrink-0 ${isCur ? 'text-[#111316]' : 'text-[#5f6672]'}`;
+          num.textContent = String(idx + 1);
+
+          const right = document.createElement('div');
+          right.className = 'flex-1 min-w-0 space-y-1';
+
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'relative aspect-video w-full rounded-[6px] overflow-hidden border b-soft bg-[#111316]';
+          const tc = document.createElement('canvas');
+          tc.className = 'w-full h-full block';
+          thumbWrap.appendChild(tc);
+
+          if (onA || onB) {
+            const badges = document.createElement('div');
+            badges.className = 'absolute top-1 right-1 flex items-center gap-0.5';
+            if (onA) {
+              const ba = document.createElement('span');
+              ba.className = 'rounded bg-[#111316] text-[#f8f9fa] px-1 py-0.5 text-[8px] font-extrabold leading-none';
+              ba.textContent = 'จอ A';
+              badges.appendChild(ba);
+            }
+            if (onB) {
+              const bb = document.createElement('span');
+              bb.className = 'rounded bg-[#5f6672] text-[#f8f9fa] px-1 py-0.5 text-[8px] font-extrabold leading-none';
+              bb.textContent = 'จอ B';
+              badges.appendChild(bb);
+            }
+            thumbWrap.appendChild(badges);
+          }
+
+          if (slide.transition) {
+            const tr = document.createElement('span');
+            tr.className = 'absolute bottom-1 right-1 rounded bg-[#111316]/75 text-white px-1 py-0.5 text-[8px] font-semibold leading-none';
+            tr.textContent = slide.transition;
+            thumbWrap.appendChild(tr);
+          }
+
+          const titleRow = document.createElement('div');
+          titleRow.className = 'text-[10px] font-semibold text-[#181a1f] truncate';
+          titleRow.textContent = slide.title || `หน้า ${idx + 1}`;
+
+          right.append(thumbWrap, titleRow);
+          card.append(num, right);
+
+          card.addEventListener('click', () => {
+            jumpToSlide(activeId, idx);
+          });
+
+          list.appendChild(card);
+
+          requestAnimationFrame(() => drawThumbnailCanvas(tc, slide, idx, deck));
+        });
+      }
+
+      function drawThumbnailCanvas(canvas, slide, idx, deck) {
+        const w = 160;
+        const h = 90;
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (slide.type === 'pdf') {
+          if (slide._cachedCanvas) {
+            ctx.fillStyle = '#111316';
+            ctx.fillRect(0, 0, w, h);
+            const ar = slide._aspect || 16 / 9;
+            const r = computeSlideRect(w, h, null, ar);
+            ctx.drawImage(slide._cachedCanvas, r.x, r.y, r.w, r.h);
+          } else {
+            ctx.fillStyle = '#272b33';
+            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#f8f9fa';
+            ctx.font = '700 11px "Inter","Noto Sans Thai",sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`PDF #${idx + 1}`, w / 2, h / 2);
+            ensurePdfSlideImage(slide).then(() => {
+              if (canvas.isConnected && slide._cachedCanvas) {
+                const ar = slide._aspect || 16 / 9;
+                const r = computeSlideRect(w, h, null, ar);
+                ctx.fillStyle = '#111316';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(slide._cachedCanvas, r.x, r.y, r.w, r.h);
+              }
+            });
+          }
+        } else {
+          renderSampleSlideVector(ctx, w, h, slide, idx, deck.slides.length, deck.name);
+        }
+      }
+
+      function renderTimelinePanel() {
+        const slide = getCurrentSlide(state.activeDisplay);
+        const titleEl = $('timelineSlideTitle');
+        const metaEl = $('timelineMetaText');
+        const listEl = $('timelineItemsList');
+        const pctEl = $('timelinePctLabel');
+        const barEl = $('timelineProgressBar');
+        const stEl = $('timelineStateLabel');
+        if (!titleEl || !listEl) return;
+
+        titleEl.textContent = slide ? `จอ ${state.activeDisplay}: ${slide.title}` : 'ยังไม่มีสไลด์';
+        metaEl.textContent = slide && slide.hasMedia ? (slide.mediaLabel || 'มีสื่อวิดีโอ/แอนิเมชันบนสไลด์นี้') : 'หน้านี้เป็นสไลด์นิ่ง (ไม่มีวิดีโอหรือแอนิเมชัน)';
+
+        if (pctEl) pctEl.textContent = `${Math.round(state.mediaProgress)}%`;
+        if (barEl) barEl.style.width = `${state.mediaProgress}%`;
+        if (stEl) stEl.textContent = state.mediaPlaying ? 'กำลังเล่นสื่อ...' : 'พร้อมเล่น';
+
+        listEl.innerHTML = '';
+        const items = slide && slide.hasMedia
+          ? [
+              { name: slide.mediaLabel || 'Primary Media', detail: 'ซิงค์ควบคุมได้จาก Remote' },
+              { name: slide.transition || 'Smooth Cut', detail: 'ทรานซิชันเข้าสู่สไลด์' }
+            ]
+          : [{ name: slide && slide.transition ? slide.transition : 'None', detail: 'ไม่มีรายการสื่อซ้อนทับ' }];
+
+        items.forEach((it) => {
+          const box = document.createElement('div');
+          box.className = 'rounded-[8px] border b-soft bg-[#fcfcfb] px-2.5 py-2';
+          box.innerHTML = `<div class="text-[11px] font-bold text-[#111316] truncate">${escapeHtml(it.name)}</div><div class="text-[10px] text-[#5f6672] truncate">${escapeHtml(it.detail)}</div>`;
+          listEl.appendChild(box);
+        });
+      }
+
+      function renderActivityLog() {
+        const ul = $('activityLogList');
+        if (!ul) return;
+        ul.innerHTML = '';
+        state.activity.forEach((entry) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-start gap-2 rounded-[8px] border b-soft bg-[#f6f7f8] px-2.5 py-1.5';
+          li.innerHTML = `<span class="text-[10px] font-bold text-[#5f6672] tabular-nums shrink-0">${escapeHtml(entry.time)}</span><span class="text-[11px] text-[#181a1f]">${escapeHtml(entry.text)}</span>`;
+          ul.appendChild(li);
+        });
+      }
+
+      function renderConnectedDevices() {
+        const host = $('connectedDevicesList');
+        const headerConn = $('headerConnText');
+        const peerCount = Object.keys(state.hostConns).length;
+        const simCount = (state.remoteOpen && !state.isRemoteClient) ? 1 : 0;
+        const count = 1 + peerCount + simCount;
+        if (headerConn) headerConn.textContent = `เชื่อมต่อแล้ว (${count} เครื่อง)`;
+        if ($('rightPeerStatus')) $('rightPeerStatus').textContent = state.peerHostStatus;
+        if (!host) return;
+
+        const peerRows = Object.keys(state.hostConns).map((pid, idx) => `
+          <div class="flex items-center justify-between gap-2 rounded-[8px] bg-[#edf6f1] border border-[#2c6a50]/25 px-2.5 py-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-[#2c6a50] shrink-0"></span>
+              <span class="text-[11px] font-semibold text-[#111316] truncate">มือถือรีโมต #${idx + 1}</span>
+            </div>
+            <span class="text-[10px] font-bold text-[#2c6a50]">Live</span>
+          </div>`).join('');
+
+        const simRow = (state.remoteOpen && !state.isRemoteClient) ? `
+          <div class="flex items-center justify-between gap-2 rounded-[8px] bg-[#edf6f1] border border-[#2c6a50]/25 px-2.5 py-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-[#2c6a50] shrink-0"></span>
+              <span class="text-[11px] font-semibold text-[#111316] truncate">Remote ทดสอบ (${escapeHtml(state.remoteShellMode)})</span>
+            </div>
+            <span class="text-[10px] font-bold text-[#2c6a50]">Active</span>
+          </div>` : '';
+
+        host.innerHTML = `
+          <div class="flex items-center justify-between gap-2 rounded-[8px] bg-[#f6f7f8] border b-soft px-2.5 py-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-[#2c6a50] shrink-0"></span>
+              <span class="text-[11px] font-semibold text-[#111316] truncate">Desktop Studio (เครื่องนี้)</span>
+            </div>
+            <span class="text-[10px] font-bold text-[#5f6672]">Host</span>
+          </div>
+          ${peerRows}${simRow}
+          ${(!peerRows && !simRow) ? '<div class="text-[10px] text-[#5f6672] px-1">สแกน QR ด้วยมือถือ หรือกด "เปิดหน้า Remote ทดสอบ"</div>' : ''}
+        `;
+      }
+
+      function syncAllUI() {
+        if (state.isRemoteClient) {
+          syncRemoteUI();
+          paintAllCanvases();
+          return;
+        }
+
+        const activeDisp = state.displays[state.activeDisplay];
+        const activeDeck = getDeck(activeDisp.deckId);
+        if ($('headerDeckTitle') && activeDeck) $('headerDeckTitle').textContent = activeDeck.name;
+        if ($('headerRoomCode')) $('headerRoomCode').textContent = state.roomCode;
+        if ($('rightRoomCode')) $('rightRoomCode').textContent = state.roomCode;
+        if ($('modalRoomCode')) $('modalRoomCode').textContent = state.roomCode;
+
+        ['A', 'B'].forEach((id) => {
+          const d = state.displays[id];
+          const deck = getDeck(d.deckId);
+          const total = deck ? deck.slides.length : 0;
+          const pos = total ? d.pageIdx + 1 : 0;
+          const zPct = Math.round((d.zoom || 1) * 100);
+
+          const pagePill = $(`studioPagePill${id}`);
+          if (pagePill) pagePill.textContent = `หน้า ${pos} / ${total}${zPct > 100 ? ` · ${zPct}%` : ''}`;
+
+          const statusPill = $(`studioStatusPill${id}`);
+          if (statusPill) statusPill.classList.toggle('hidden', !d.isLocked);
+
+          const pinLabel = $(`pinLabel${id}`);
+          if (pinLabel) pinLabel.textContent = d.isLocked ? `ปลดหมุดจอ ${id}` : `ปักหมุดจอ ${id}`;
+          const pinBtn = $(`btnStudioPin${id}`);
+          if (pinBtn) {
+            pinBtn.className = `inline-flex items-center gap-1 rounded-[8px] border px-2.5 py-1 text-[11px] font-semibold cursor-pointer transition ${
+              d.isLocked ? 'border-amber-400 bg-amber-100 text-amber-950' : 'b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] text-[#181a1f]'
+            }`;
+          }
+
+          const zoomBtn = $(`btnStudioZoom${id}`);
+          if (zoomBtn) zoomBtn.textContent = `ซูม ${zPct}%`;
+
+          const isFocus = state.syncAll || state.activeDisplay === id;
+          const card = $(`studioCard${id}`);
+          if (card) {
+            card.className = `rounded-[12px] bg-[#fcfcfb] shadow-soft p-2 flex flex-col gap-1.5 lg:h-full lg:min-h-0 lg:overflow-hidden transition cursor-pointer ${
+              isFocus ? 'border-2 border-[#181a1f]' : 'border b-soft hover:border-[#858c98]'
+            }`;
+          }
+          const focusBadge = $(`studioFocusBadge${id}`);
+          if (focusBadge) {
+            focusBadge.classList.toggle('hidden', !isFocus);
+            focusBadge.textContent = state.syncAll ? 'พร้อมกัน A+B' : 'กำลังควบคุม';
+          }
+        });
+
+        const muteBtn = $('btnStudioMuteA');
+        if (muteBtn) {
+          muteBtn.textContent = state.displays.A.muted ? 'ปิดเสียงอยู่' : 'เปิดเสียง';
+          muteBtn.className = `rounded-[8px] border px-2 py-1 text-[10px] font-semibold cursor-pointer ${
+            state.displays.A.muted ? 'border-[#a62626]/40 bg-red-50 text-[#a62626]' : 'b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] text-[#181a1f]'
+          }`;
+        }
+
+        document.querySelectorAll('.studio-tool-btn').forEach((btn) => {
+          const active = btn.dataset.tool === state.tool;
+          btn.className = `studio-tool-btn inline-flex items-center gap-1 rounded-[8px] border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition ${
+            active
+              ? (btn.dataset.tool === 'laser'
+                ? 'border-[#a62626] bg-[#a62626] text-white'
+                : 'border-[#111316] bg-[#111316] text-[#f8f9fa]')
+              : 'b-soft bg-[#fcfcfb] hover:bg-[#f6f7f8] text-[#181a1f]'
+          }`;
+        });
+
+        const freezeBtn = $('btnQuickFreeze');
+        const freezeLabel = $('quickFreezeLabel');
+        const allTargetLocked = state.syncAll
+          ? (state.displays.A.isLocked && state.displays.B.isLocked)
+          : state.displays[state.activeDisplay].isLocked;
+        if (freezeLabel) freezeLabel.textContent = allTargetLocked ? 'ปลดหยุดภาพ' : 'หยุดภาพ (Freeze)';
+        if (freezeBtn) {
+          freezeBtn.className = `inline-flex items-center gap-1 rounded-[8px] border px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition ${
+            allTargetLocked ? 'border-amber-400 bg-amber-100 text-amber-950' : 'b-soft bg-[#fcfcfb] hover:bg-[#f6f7f8] text-[#181a1f]'
+          }`;
+        }
+
+        const syncBtn = $('btnMasterSyncToggle');
+        if (syncBtn) {
+          syncBtn.className = `rounded-[7px] border px-2.5 py-1 text-[11px] font-bold cursor-pointer transition ${
+            state.syncAll ? 'border-[#111316] bg-[#111316] text-[#f8f9fa]' : 'b-soft bg-[#f6f7f8] hover:bg-[#eaedf0] text-[#181a1f]'
+          }`;
+          syncBtn.textContent = state.syncAll ? '✓ พร้อมกัน (A+B)' : 'พร้อมกัน (A+B)';
+        }
+        const hintEl = $('masterShortcutHint');
+        if (hintEl) {
+          const targetLabel = state.syncAll ? 'ทั้งจอ A และ จอ B (พร้อมกัน)' : `จอ ${state.activeDisplay}`;
+          hintEl.innerHTML = `คีย์ลัด Spacebar / Shift+← กำลังควบคุม: <span class="font-bold text-[#181a1f]">${targetLabel}</span>`;
+        }
+
+        const dNotes = $('desktopSharedNotes');
+        if (dNotes) {
+          dNotes.style.fontSize = `${state.desktopNoteSize}px`;
+          if (document.activeElement !== dNotes && dNotes.value !== state.sharedNotes) {
+            dNotes.value = state.sharedNotes;
+          }
+        }
+        if ($('desktopNoteSizeLabel')) $('desktopNoteSizeLabel').textContent = `${state.desktopNoteSize}px`;
+
+        renderDeckSelects();
+        renderDeckLibraryChips();
+        renderThumbnails();
+        renderTimelinePanel();
+        renderConnectedDevices();
+        syncRemoteUI();
+        paintAllCanvases();
+        broadcastHostState(true);
+      }
+
+      function syncRemoteUI() {
+        const badge = $('remoteRoomBadge');
+        const dot = $('remoteConnDot');
+        if (badge && dot) {
+          if (state.isRemoteClient) {
+            const st = state.clientConnState;
+            if (st === 'connected') {
+              badge.textContent = `ห้อง: ${state.roomCode} • เชื่อมต่อแล้ว`;
+              dot.className = 'w-1.5 h-1.5 rounded-full bg-[#2c6a50]';
+            } else if (st === 'connecting') {
+              badge.textContent = `ห้อง: ${state.roomCode} • กำลังเชื่อมต่อ...`;
+              dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+            } else {
+              badge.textContent = `ห้อง: ${state.roomCode} • หลุดการเชื่อมต่อ`;
+              dot.className = 'w-1.5 h-1.5 rounded-full bg-red-600';
+            }
+          } else {
+            badge.textContent = `ห้อง: ${state.roomCode} • โหมดทดสอบ`;
+            dot.className = 'w-1.5 h-1.5 rounded-full bg-[#2c6a50]';
+          }
+        }
+
+        const syncBtn = $('btnRemoteSyncAll');
+        if (syncBtn) {
+          syncBtn.className = `inline-flex items-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-xs font-bold shadow-soft cursor-pointer transition ${
+            state.syncAll ? 'border-[#111316] bg-[#111316] text-[#f8f9fa]' : 'b-soft bg-[#fcfcfb] text-[#181a1f]'
+          }`;
+        }
+
+        const laserBtn = $('btnRemoteLaser');
+        if (laserBtn) {
+          laserBtn.className = `inline-flex items-center gap-1.5 rounded-[10px] border px-3 py-1.5 text-xs font-bold shadow-soft cursor-pointer transition ${
+            state.remoteLaserMode ? 'border-[#a62626] bg-[#a62626] text-white' : 'b-soft bg-[#fcfcfb] text-[#181a1f]'
+          }`;
+        }
+
+        const pinAllLocked = state.syncAll
+          ? (state.displays.A.isLocked && state.displays.B.isLocked)
+          : state.displays[state.activeDisplay].isLocked;
+        const rPinBtn = $('btnRemotePin');
+        if (rPinBtn) {
+          rPinBtn.className = `inline-flex items-center gap-1 rounded-[10px] border px-3 py-1.5 text-xs font-bold shadow-soft cursor-pointer transition ${
+            pinAllLocked ? 'border-amber-400 bg-amber-100 text-amber-950' : 'b-soft bg-[#fcfcfb] text-[#181a1f]'
+          }`;
+        }
+        if ($('remotePinText')) $('remotePinText').textContent = pinAllLocked ? 'ปลดหมุด' : 'ปักหมุด';
+
+        ['A', 'B'].forEach((id) => {
+          const d = state.displays[id];
+          let total = 0;
+          let pos = 0;
+          if (state.isRemoteClient) {
+            const meta = state.clientMeta[id];
+            total = meta ? meta.total : 0;
+            pos = meta && meta.total ? meta.pageIdx + 1 : 0;
+          } else {
+            const deck = getDeck(d.deckId);
+            total = deck ? deck.slides.length : 0;
+            pos = total ? d.pageIdx + 1 : 0;
+          }
+          const zPct = Math.round((d.zoom || 1) * 100);
+          const isFocus = state.syncAll || state.activeDisplay === id;
+
+          const wrap = $(`remotePreviewWrap${id}`);
+          if (wrap) {
+            wrap.className = `relative aspect-video w-full rounded-[12px] overflow-hidden bg-[#111316] shadow-soft touch-strict cursor-pointer ${
+              isFocus ? 'border-2 border-[#181a1f]' : 'border b-soft'
+            }`;
+          }
+
+          if ($(`remotePinBadge${id}`)) $(`remotePinBadge${id}`).classList.toggle('hidden', !d.isLocked);
+          if ($(`btnRemotePopPin${id}`)) $(`btnRemotePopPin${id}`).textContent = d.isLocked ? `ปลดหมุดจอ ${id}` : `ปักหมุดจอ ${id}`;
+          if ($(`btnRemoteZoomReset${id}`)) $(`btnRemoteZoomReset${id}`).textContent = `${zPct}%`;
+          if ($(`remotePagePill${id}`)) $(`remotePagePill${id}`).textContent = `หน้า ${pos} / ${total}${zPct > 100 ? ` · ${zPct}%` : ''}`;
+          if ($(`remotePanHint${id}`)) $(`remotePanHint${id}`).classList.toggle('hidden', zPct <= 100 || state.remoteLaserMode);
+        });
+
+        const rNotes = $('remoteSharedNotes');
+        if (rNotes) {
+          rNotes.style.fontSize = `${state.remoteNoteSize}px`;
+          if (document.activeElement !== rNotes && rNotes.value !== state.sharedNotes) {
+            rNotes.value = state.sharedNotes;
+          }
+        }
+        if ($('remoteNoteSizeLabel')) $('remoteNoteSizeLabel').textContent = `${state.remoteNoteSize}px`;
+
+        let hasMedia = false;
+        if (state.isRemoteClient) {
+          const meta = state.clientMeta[state.activeDisplay];
+          hasMedia = Boolean(meta && meta.hasMedia);
+        } else {
+          const activeSlide = getCurrentSlide(state.activeDisplay);
+          hasMedia = Boolean(activeSlide && activeSlide.hasMedia);
+        }
+        const mediaBar = $('remoteMediaBar');
+        if (mediaBar) mediaBar.classList.toggle('hidden', !hasMedia);
+        const mediaPlay = $('btnRemoteMediaPlay');
+        if (mediaPlay) mediaPlay.textContent = state.mediaPlaying ? '⏸ หยุดสื่อ' : '▶ วิดีโอ';
+      }
+
+      // =================================================================
+      // PEERJS REAL-TIME SYNC (HOST ON DESKTOP + CLIENT ON PHONE)
+      // =================================================================
+      function buildHostStatePayload() {
+        const displayMeta = {};
+        ['A', 'B'].forEach((id) => {
+          const d = state.displays[id];
+          const deck = getDeck(d.deckId);
+          const slide = getCurrentSlide(id);
+          displayMeta[id] = {
+            deckId: deck ? deck.id : '',
+            deckName: deck ? deck.name : '',
+            pageIdx: d.pageIdx,
+            total: deck ? deck.slides.length : 0,
+            isLocked: d.isLocked,
+            zoom: d.zoom || 1,
+            panX: d.panX ?? 0.5,
+            panY: d.panY ?? 0.5,
+            slideId: slide ? slide.id : '',
+            slideType: slide ? (slide.type || 'sample') : 'sample',
+            title: slide ? (slide.title || '') : '',
+            hasMedia: Boolean(slide && slide.hasMedia),
+            aspect: slide ? (slide._aspect || 16 / 9) : (16 / 9),
+            strokes: slide ? (state.strokesBySlide[slide.id] || []) : []
+          };
+        });
+        return {
+          type: 'STATE',
+          syncAll: state.syncAll,
+          sharedNotes: state.sharedNotes,
+          mediaPlaying: state.mediaPlaying,
+          mediaProgress: state.mediaProgress,
+          displays: displayMeta
+        };
+      }
+
+      function sendStateToConn(conn, includePdfPreviews = true) {
+        if (!conn || !conn.open) return;
+        const payload = buildHostStatePayload();
+        try { conn.send(payload); } catch (_) {}
+
+        if (!includePdfPreviews) return;
+        ['A', 'B'].forEach((id) => {
+          const slide = getCurrentSlide(id);
+          if (slide && slide.type === 'pdf') {
+            const key = `_lastSent${id}`;
+            if (conn[key] !== slide.id) {
+              conn[key] = slide.id;
+              getPdfRemotePreviewDataUrl(slide).then((url) => {
+                if (url && conn.open) {
+                  try { conn.send({ type: 'PREVIEW', slideId: slide.id, dataUrl: url }); } catch (_) {}
+                }
+              });
+            }
+          }
+        });
+      }
+
+      function broadcastHostState(includePdfPreviews = false) {
+        if (state.isRemoteClient) return;
+        Object.values(state.hostConns).forEach((conn) => sendStateToConn(conn, includePdfPreviews));
+      }
+
+      function handleHostIncomingCommand(msg, senderConn) {
+        if (!msg || typeof msg !== 'object') return;
+        switch (msg.type) {
+          case 'REQUEST_STATE':
+            sendStateToConn(senderConn, true);
+            break;
+          case 'STEP':
+            stepSlide(msg.target, msg.delta > 0 ? 1 : -1);
+            break;
+          case 'PIN':
+            togglePin(msg.target);
+            break;
+          case 'SYNC_ALL':
+            state.syncAll = Boolean(msg.value);
+            syncAllUI();
+            break;
+          case 'ZOOM_PAN':
+            if (msg.dispId === 'A' || msg.dispId === 'B') {
+              setZoomPan(msg.dispId, msg.zoom, msg.panX, msg.panY);
+            }
+            break;
+          case 'LASER':
+            state.laser = msg.laser || null;
+            paintAllCanvases();
+            break;
+          case 'NOTES':
+            state.sharedNotes = String(msg.text ?? '');
+            try { localStorage.setItem(LS_SHARED_NOTES, state.sharedNotes); } catch (_) {}
+            if ($('desktopSharedNotes') && document.activeElement !== $('desktopSharedNotes')) {
+              $('desktopSharedNotes').value = state.sharedNotes;
+            }
+            if ($('remoteSharedNotes') && document.activeElement !== $('remoteSharedNotes')) {
+              $('remoteSharedNotes').value = state.sharedNotes;
+            }
+            Object.values(state.hostConns).forEach((c) => {
+              if (c !== senderConn && c.open) {
+                try { c.send({ type: 'NOTES', text: state.sharedNotes }); } catch (_) {}
+              }
+            });
+            break;
+          case 'MEDIA_PLAY':
+            toggleMediaPlay();
+            break;
+          case 'MEDIA_REPLAY':
+            replayMedia();
+            break;
+          default:
+            break;
+        }
+      }
+
+      async function startHostPeer() {
+        if (state.isRemoteClient) return;
+        if (state.hostPeer && !state.hostPeer.destroyed) return;
+
+        state.peerHostStatus = 'กำลังสร้างห้องเชื่อมต่อ PeerJS...';
+        renderConnectedDevices();
+
+        const ready = await waitForLibrary(() => typeof window.Peer === 'function', 6000);
+        if (!ready) {
+          state.peerHostStatus = 'ไม่สามารถโหลด PeerJS ได้ (ใช้งานในเครื่องได้ปกติ)';
+          renderConnectedDevices();
+          return;
+        }
+
+        try {
+          const peer = new window.Peer(`slidedeck-studio-${state.roomCode}`);
+          state.hostPeer = peer;
+
+          peer.on('open', () => {
+            state.peerHostStatus = `พร้อมรับมือถือห้อง ${state.roomCode} (สแกน QR ได้เลย)`;
+            renderConnectedDevices();
+          });
+
+          peer.on('connection', (conn) => {
+            state.hostConns[conn.peer] = conn;
+            conn.on('open', () => {
+              logActivity('มือถือรีโมตเชื่อมต่อเข้ามาแล้ว');
+              state.peerHostStatus = `มือถือเชื่อมต่อแล้ว (${Object.keys(state.hostConns).length} เครื่อง)`;
+              renderConnectedDevices();
+              sendStateToConn(conn, true);
+            });
+            conn.on('data', (msg) => handleHostIncomingCommand(msg, conn));
+            conn.on('close', () => {
+              delete state.hostConns[conn.peer];
+              const cnt = Object.keys(state.hostConns).length;
+              state.peerHostStatus = cnt > 0
+                ? `มือถือเชื่อมต่อแล้ว (${cnt} เครื่อง)`
+                : `พร้อมรับมือถือห้อง ${state.roomCode}`;
+              renderConnectedDevices();
+            });
+          });
+
+          peer.on('error', (err) => {
+            if (err && err.type === 'unavailable-id') {
+              state.roomCode = generateRoomCode();
+              peer.destroy();
+              state.hostPeer = null;
+              renderQrCodes();
+              syncAllUI();
+              startHostPeer();
+            } else {
+              state.peerHostStatus = `แจ้งเตือนเครือข่าย: ${err?.type || 'ขัดข้องชั่วคราว'}`;
+              renderConnectedDevices();
+            }
+          });
+        } catch (err) {
+          state.peerHostStatus = `เปิดห้อง PeerJS ไม่สำเร็จ: ${err.message || err}`;
+          renderConnectedDevices();
+        }
+      }
+
+      function regenerateRoomCode() {
+        if (state.hostPeer) {
+          try { state.hostPeer.destroy(); } catch (_) {}
+          state.hostPeer = null;
+          state.hostConns = {};
+        }
+        state.roomCode = generateRoomCode();
+        renderQrCodes();
+        syncAllUI();
+        startHostPeer();
+        showToast(`สร้างรหัสห้องใหม่ ${state.roomCode} แล้ว`);
+      }
+
+      function sendClientCommand(msg) {
+        if (state.clientConn && state.clientConn.open) {
+          try { state.clientConn.send(msg); } catch (_) {}
+        }
+      }
+
+      async function enterRemoteClientMode(roomCode) {
+        const clean = String(roomCode || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+        if (!clean) return;
+        state.roomCode = clean.startsWith('RM-') ? clean : `RM-${clean}`;
+        state.isRemoteClient = true;
+        state.remoteOpen = true;
+        state.clientConnState = 'connecting';
+
+        $('desktopApp').classList.add('hidden');
+        $('remotePreviewBar').classList.add('hidden');
+        $('remoteShellWrapper').classList.remove('sm:p-2');
+        $('remoteShell').className = 'remote-shell-client bg-[#eaedf0] flex flex-col overflow-hidden';
+        $('btnRemoteHome').textContent = 'โหมด Studio';
+        $('remoteApp').classList.remove('hidden');
+        syncRemoteUI();
+
+        const ready = await waitForLibrary(() => typeof window.Peer === 'function', 6500);
+        if (!ready) {
+          state.clientConnState = 'error';
+          syncRemoteUI();
+          showToast('โหลด PeerJS ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต');
+          return;
+        }
+
+        if (state.clientPeer) { try { state.clientPeer.destroy(); } catch (_) {} }
+        const peer = new window.Peer();
+        state.clientPeer = peer;
+
+        peer.on('open', () => {
+          const conn = peer.connect(`slidedeck-studio-${state.roomCode}`, { reliable: true });
+          state.clientConn = conn;
+          conn.on('open', () => {
+            state.clientConnState = 'connected';
+            sendClientCommand({ type: 'REQUEST_STATE' });
+            syncRemoteUI();
+          });
+          conn.on('data', (msg) => {
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.type === 'STATE' && msg.displays) {
+              state.syncAll = Boolean(msg.syncAll);
+              state.mediaPlaying = Boolean(msg.mediaPlaying);
+              state.mediaProgress = Number(msg.mediaProgress) || 0;
+              if (typeof msg.sharedNotes === 'string' && document.activeElement !== $('remoteSharedNotes')) {
+                state.sharedNotes = msg.sharedNotes;
+              }
+              ['A', 'B'].forEach((id) => {
+                const m = msg.displays[id];
+                if (!m) return;
+                state.clientMeta[id] = m;
+                state.displays[id].pageIdx = m.pageIdx;
+                state.displays[id].isLocked = Boolean(m.isLocked);
+                state.displays[id].zoom = m.zoom || 1;
+                state.displays[id].panX = m.panX ?? 0.5;
+                state.displays[id].panY = m.panY ?? 0.5;
+                if (m.slideId && Array.isArray(m.strokes)) {
+                  state.strokesBySlide[m.slideId] = m.strokes;
+                }
+              });
+              syncRemoteUI();
+              paintAllCanvases();
+            } else if (msg.type === 'PREVIEW' && msg.slideId && msg.dataUrl) {
+              const img = new Image();
+              img.onload = () => paintAllCanvases();
+              img.src = msg.dataUrl;
+              state.clientPreviewImgs[msg.slideId] = img;
+            } else if (msg.type === 'NOTES' && typeof msg.text === 'string') {
+              state.sharedNotes = msg.text;
+              if (document.activeElement !== $('remoteSharedNotes')) {
+                $('remoteSharedNotes').value = msg.text;
+              }
+            }
+          });
+          conn.on('close', () => {
+            state.clientConnState = 'closed';
+            syncRemoteUI();
+          });
+        });
+
+        peer.on('error', () => {
+          state.clientConnState = 'error';
+          syncRemoteUI();
+        });
+      }
+
+      function exitRemoteClientToStudio() {
+        if (state.clientPeer) {
+          try { state.clientPeer.destroy(); } catch (_) {}
+          state.clientPeer = null;
+          state.clientConn = null;
+        }
+        state.isRemoteClient = false;
+        state.remoteOpen = false;
+        state.remoteLaserMode = false;
+        state.laser = null;
+
+        try {
+          const u = new URL(window.location.href);
+          u.searchParams.delete('remote');
+          window.history.replaceState({}, '', u.toString());
+        } catch (_) {}
+
+        $('remoteApp').classList.add('hidden');
+        $('remotePreviewBar').classList.remove('hidden');
+        $('remoteShellWrapper').classList.add('sm:p-2');
+        $('btnRemoteHome').textContent = 'หน้าหลัก ✕';
+        $('desktopApp').classList.remove('hidden');
+        setRemoteShellMode(state.remoteShellMode);
+        renderQrCodes();
+        syncAllUI();
+        startHostPeer();
+      }
+
+      // =================================================================
+      // DISPLAY & DECK ACTIONS
+      // =================================================================
+      function getStepTargets(explicitTarget) {
+        if (explicitTarget === 'ALL') return ['A', 'B'];
+        if (explicitTarget === 'A' || explicitTarget === 'B') return [explicitTarget];
+        return state.syncAll ? ['A', 'B'] : [state.activeDisplay];
+      }
+
+      function stepSlide(target, delta) {
+        if (state.isRemoteClient) {
+          haptic(12);
+          sendClientCommand({ type: 'STEP', target, delta });
+          return;
+        }
+        const targets = getStepTargets(target);
+        let moved = false;
+        targets.forEach((id) => {
+          const d = state.displays[id];
+          if (d.isLocked) {
+            showToast(`จอ ${id} ปักหมุดค้างอยู่ — ปลดหมุดก่อนเปลี่ยนหน้า`);
+            return;
+          }
+          const deck = getDeck(d.deckId);
+          if (!deck || !deck.slides.length) return;
+          const next = clamp(d.pageIdx + delta, 0, deck.slides.length - 1);
+          if (next !== d.pageIdx) {
+            d.pageIdx = next;
+            moved = true;
+          }
+        });
+        if (moved) {
+          haptic(12);
+          logActivity(`เปลี่ยนสไลด์ (${targets.map((t) => `จอ ${t}`).join(' + ')}) ${delta > 0 ? 'ถัดไป' : 'ก่อนหน้า'}`);
+          syncAllUI();
+        }
+      }
+
+      function jumpToSlide(dispId, idx) {
+        const targets = state.syncAll ? ['A', 'B'] : [dispId];
+        targets.forEach((id) => {
+          const d = state.displays[id];
+          if (d.isLocked) return;
+          const deck = getDeck(d.deckId);
+          if (!deck || !deck.slides.length) return;
+          d.pageIdx = clamp(idx, 0, deck.slides.length - 1);
+        });
+        logActivity(`ข้ามไปหน้า ${idx + 1} (${targets.map((t) => `จอ ${t}`).join(' + ')})`);
+        syncAllUI();
+      }
+
+      function togglePin(target) {
+        if (state.isRemoteClient) {
+          haptic(12);
+          sendClientCommand({ type: 'PIN', target });
+          return;
+        }
+        const targets = getStepTargets(target);
+        const allLocked = targets.every((id) => state.displays[id].isLocked);
+        const nextVal = !allLocked;
+        targets.forEach((id) => {
+          state.displays[id].isLocked = nextVal;
+        });
+        const label = targets.map((t) => `จอ ${t}`).join(' + ');
+        showToast(nextVal ? `ปักหมุดค้าง ${label} แล้ว` : `ปลดหมุด ${label} แล้ว`);
+        logActivity(`${nextVal ? 'ปักหมุด' : 'ปลดหมุด'} ${label}`);
+        syncAllUI();
+      }
+
+      function setZoomPan(dispId, zoom, panX = null, panY = null) {
+        const d = state.displays[dispId];
+        const nz = clamp(Math.round(zoom * 100) / 100, 1, 4);
+        d.zoom = nz;
+        if (nz <= 1.005) {
+          d.zoom = 1; d.panX = 0.5; d.panY = 0.5;
+        } else {
+          if (typeof panX === 'number' && Number.isFinite(panX)) d.panX = clamp(panX, 0, 1);
+          if (typeof panY === 'number' && Number.isFinite(panY)) d.panY = clamp(panY, 0, 1);
+        }
+        if (state.isRemoteClient) {
+          syncRemoteUI();
+          paintAllCanvases();
+          sendClientCommand({ type: 'ZOOM_PAN', dispId, zoom: d.zoom, panX: d.panX, panY: d.panY });
+          return;
+        }
+        syncAllUI();
+      }
+
+      function assignDeckToDisplay(dispId, deckId) {
+        const deck = state.decks.find((d) => d.id === deckId);
+        if (!deck) return;
+        const d = state.displays[dispId];
+        d.deckId = deckId;
+        d.pageIdx = 0;
+        d.zoom = 1; d.panX = 0.5; d.panY = 0.5;
+        logActivity(`จอ ${dispId} เปิดไฟล์ "${deck.name}"`);
+        showToast(`จอ ${dispId}: เปลี่ยนเป็น "${deck.name}"`);
+        syncAllUI();
+      }
+
+      function removeDeck(deckId) {
+        if (state.decks.length <= 1) {
+          showToast('ต้องมีไฟล์อย่างน้อย 1 ไฟล์ในคลัง');
+          return;
+        }
+        const idx = state.decks.findIndex((d) => d.id === deckId);
+        if (idx < 0) return;
+        const removed = state.decks[idx];
+        if (removed.pdfDoc && typeof removed.pdfDoc.destroy === 'function') {
+          try { removed.pdfDoc.destroy(); } catch (_) {}
+        }
+        state.decks.splice(idx, 1);
+        const fallback = state.decks[0].id;
+        ['A', 'B'].forEach((id) => {
+          if (state.displays[id].deckId === deckId) {
+            state.displays[id].deckId = fallback;
+            state.displays[id].pageIdx = 0;
+            state.displays[id].zoom = 1;
+          }
+        });
+        logActivity(`ลบไฟล์ "${removed.name}"`);
+        showToast(`ลบไฟล์ "${removed.name}" แล้ว`);
+        syncAllUI();
+      }
+
+      async function importPdfFiles(fileList) {
+        const files = Array.from(fileList || []).filter((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+        if (!files.length) {
+          showToast('รองรับเฉพาะไฟล์ .pdf ในเวอร์ชันเว็บนี้');
+          return;
+        }
+        const ready = await waitForLibrary(() => Boolean(window.pdfjsLib), 8000);
+        if (!ready) {
+          showToast('โหลดไลบรารี PDF.js ไม่สำเร็จ (ตรวจสอบอินเทอร์เน็ต)');
+          return;
+        }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}build/pdf.worker.min.js`;
+
+        let added = 0;
+        for (const file of files) {
+          try {
+            showToast(`กำลังอ่านไฟล์ "${file.name}"...`, 3500);
+            const buf = await file.arrayBuffer();
+            const pdf = await window.pdfjsLib.getDocument({
+              data: buf,
+              cMapUrl: `${PDFJS_BASE}cmaps/`,
+              cMapPacked: true,
+              standardFontDataUrl: `${PDFJS_BASE}standard_fonts/`,
+              useSystemFonts: true
+            }).promise;
+            const deckId = `pdf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+            const slides = [];
+            for (let p = 1; p <= pdf.numPages; p++) {
+              slides.push({
+                id: `${deckId}_p${p}`,
+                title: `หน้า ${p}`,
+                subtitle: file.name,
+                type: 'pdf',
+                pdfDoc: pdf,
+                pageNum: p,
+                transition: '',
+                hasMedia: false,
+                _aspect: 16 / 9
+              });
+            }
+            if (slides[0]) await ensurePdfSlideImage(slides[0]);
+            state.decks.push({ id: deckId, name: file.name, type: 'pdf', pdfDoc: pdf, slides });
+            assignDeckToDisplay(state.activeDisplay, deckId);
+            added++;
+          } catch (err) {
+            console.error('[SlideDeck] PDF import error:', err);
+            showToast(`เปิด "${file.name}" ไม่สำเร็จ`);
+          }
+        }
+        if (added > 0) {
+          showToast(`นำเข้า PDF สำเร็จ (${added} ไฟล์)`);
+          syncAllUI();
+        }
+      }
+
+      // =================================================================
+      // QR CODE RENDERING (Live URL from GitHub Pages or Custom Override)
+      // =================================================================
+      async function renderQrCodes() {
+        const urlText = getRemoteShareUrl();
+        const showOverride = isLocalOrSandbox() || Boolean(state.customBaseUrl);
+        if ($('customBaseUrlBox')) $('customBaseUrlBox').classList.toggle('hidden', !showOverride);
+        if ($('customBaseUrlInput') && state.customBaseUrl) {
+          $('customBaseUrlInput').value = state.customBaseUrl;
+        }
+        if ($('modalShareUrlText')) $('modalShareUrlText').textContent = urlText;
+
+        const ready = await waitForLibrary(() => typeof window.QRCode === 'function', 5000);
+
+        const drawInto = (id, size) => {
+          const el = $(id);
+          if (!el) return;
+          el.innerHTML = '';
+          if (!ready) {
+            el.innerHTML = `<div class="text-center text-[11px] font-bold text-[#5f6672] p-2">ROOM:<br><span class="text-base text-[#111316] font-mono">${escapeHtml(state.roomCode)}</span></div>`;
+            return;
+          }
+          try {
+            new window.QRCode(el, {
+              text: urlText,
+              width: size,
+              height: size,
+              colorDark: '#111316',
+              colorLight: '#ffffff',
+              correctLevel: window.QRCode.CorrectLevel.M
+            });
+          } catch (_) {
+            el.textContent = state.roomCode;
+          }
+        };
+
+        drawInto('rightQrContainer', 184);
+        drawInto('modalQrContainer', 216);
+      }
+
+      // =================================================================
+      // POP-OUT PROJECTOR WINDOW
+      // =================================================================
+      function paintPopout(dispId) {
+        const pop = state.popouts[dispId];
+        if (!pop || !pop.win || pop.win.closed) {
+          if (pop) delete state.popouts[dispId];
+          return;
+        }
+        const c = pop.canvas;
+        const w = Math.max(320, pop.win.innerWidth || 1280);
+        const h = Math.max(180, pop.win.innerHeight || 720);
+        const dpr = Math.min(pop.win.devicePixelRatio || 1, 2);
+        const pw = Math.round(w * dpr);
+        const ph = Math.round(h * dpr);
+        if (c.width !== pw || c.height !== ph) {
+          c.width = pw; c.height = ph;
+        }
+
+        const scratch = document.createElement('canvas');
+        scratch.width = pw;
+        scratch.height = ph;
+        const sCtx = scratch.getContext('2d');
+        sCtx.fillStyle = '#000000';
+        sCtx.fillRect(0, 0, pw, ph);
+
+        const disp = state.displays[dispId];
+        const deck = getDeck(disp.deckId);
+        const slide = getCurrentSlide(dispId);
+        if (slide && deck) {
+          const r = computeSlideRect(pw, ph, disp, slide._aspect || 16 / 9);
+          if (slide.type === 'pdf' && slide._cachedCanvas) {
+            sCtx.drawImage(slide._cachedCanvas, r.x, r.y, r.w, r.h);
+          } else if (slide.type !== 'pdf') {
+            sCtx.save();
+            sCtx.translate(r.x, r.y);
+            sCtx.beginPath(); sCtx.rect(0, 0, r.w, r.h); sCtx.clip();
+            renderSampleSlideVector(sCtx, r.w, r.h, slide, disp.pageIdx, deck.slides.length, deck.name);
+            sCtx.restore();
+          }
+          drawOverlayContent(sCtx, pw, ph, dispId, slide);
+        }
+
+        const pCtx = c.getContext('2d');
+        pCtx.drawImage(scratch, 0, 0, pw, ph);
+        scratch.width = 0; scratch.height = 0;
+      }
+
+      function openPopout(dispId) {
+        const existing = state.popouts[dispId];
+        if (existing && existing.win && !existing.win.closed) {
+          existing.win.focus();
+          return;
+        }
+        const win = window.open('', `slidedeck_proj_${dispId}`, 'popup=yes,width=1280,height=720');
+        if (!win) {
+          showToast('เบราว์เซอร์บล็อกหน้าต่างแยก — กรุณาอนุญาต Pop-up เพื่อใช้งานแยกหน้าจอ', 3500);
+          return;
+        }
+        win.document.open();
+        win.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"/><title>โปรเจกเตอร์ จอ ${dispId}</title><style>*{margin:0;padding:0}html,body{width:100vw;height:100vh;overflow:hidden;background:#000}canvas{width:100vw;height:100vh;display:block}</style></head><body><canvas id="projCanvas"></canvas></body></html>`);
+        win.document.close();
+        const canvas = win.document.getElementById('projCanvas');
+        state.popouts[dispId] = { win, canvas };
+        win.addEventListener('resize', () => paintPopout(dispId));
+        win.addEventListener('beforeunload', () => { delete state.popouts[dispId]; });
+        logActivity(`เปิดหน้าต่างโปรเจกเตอร์แยก จอ ${dispId}`);
+        paintPopout(dispId);
+      }
+
+      // =================================================================
+      // TIMER & MEDIA SIMULATION
+      // =================================================================
+      function formatTimer(sec) {
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function toggleTimer() {
+        const btn = $('btnTimerToggle');
+        if (state.timerRunning) {
+          clearInterval(state.timerInterval);
+          state.timerRunning = false;
+          if (btn) btn.textContent = 'เริ่มต่อ';
+        } else {
+          state.timerRunning = true;
+          if (btn) btn.textContent = 'พัก';
+          state.timerInterval = setInterval(() => {
+            state.timerSec++;
+            if ($('timerDisplay')) $('timerDisplay').textContent = formatTimer(state.timerSec);
+          }, 1000);
+        }
+      }
+
+      function resetTimer() {
+        clearInterval(state.timerInterval);
+        state.timerRunning = false;
+        state.timerSec = 0;
+        if ($('timerDisplay')) $('timerDisplay').textContent = '00:00:00';
+        if ($('btnTimerToggle')) $('btnTimerToggle').textContent = 'เริ่ม';
+      }
+
+      function toggleMediaPlay() {
+        if (state.isRemoteClient) {
+          sendClientCommand({ type: 'MEDIA_PLAY' });
+          return;
+        }
+        if (state.mediaPlaying) {
+          clearInterval(state.mediaTimer);
+          state.mediaPlaying = false;
+        } else {
+          state.mediaPlaying = true;
+          state.mediaTimer = setInterval(() => {
+            state.mediaProgress = state.mediaProgress >= 100 ? 0 : state.mediaProgress + 2;
+            renderTimelinePanel();
+            paintAllCanvases();
+            broadcastHostState(false);
+          }, 200);
+        }
+        renderTimelinePanel();
+        syncRemoteUI();
+        paintAllCanvases();
+        broadcastHostState(false);
+      }
+
+      function replayMedia() {
+        if (state.isRemoteClient) {
+          sendClientCommand({ type: 'MEDIA_REPLAY' });
+          return;
+        }
+        state.mediaProgress = 0;
+        if (!state.mediaPlaying) toggleMediaPlay();
+        else { renderTimelinePanel(); paintAllCanvases(); broadcastHostState(false); }
+      }
+
+      // =================================================================
+      // SLIDE SORTER MODAL
+      // =================================================================
+      function openSorterModal() {
+        const deck = getDeck(state.displays[state.activeDisplay].deckId);
+        if (!deck) return;
+        $('sorterTitle').textContent = `จอ ${state.activeDisplay} — ${deck.name}`;
+        const grid = $('sorterGrid');
+        grid.innerHTML = '';
+
+        deck.slides.forEach((slide, idx) => {
+          const isCur = state.displays[state.activeDisplay].pageIdx === idx;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `text-left rounded-[12px] p-2 bg-[#fcfcfb] border transition cursor-pointer space-y-1.5 ${
+            isCur ? 'border-2 border-[#181a1f] shadow-soft' : 'b-soft hover:border-[#858c98]'
+          }`;
+          const wrap = document.createElement('div');
+          wrap.className = 'aspect-video w-full rounded-[8px] overflow-hidden border b-soft bg-[#111316]';
+          const tc = document.createElement('canvas');
+          tc.className = 'w-full h-full block';
+          wrap.appendChild(tc);
+          const lbl = document.createElement('div');
+          lbl.className = 'text-[11px] font-bold text-[#111316] truncate';
+          lbl.textContent = `${idx + 1}. ${slide.title}`;
+          card.append(wrap, lbl);
+          card.addEventListener('click', () => {
+            jumpToSlide(state.activeDisplay, idx);
+            $('sorterModal').classList.add('hidden');
+          });
+          grid.appendChild(card);
+          requestAnimationFrame(() => drawThumbnailCanvas(tc, slide, idx, deck));
+        });
+
+        $('sorterModal').classList.remove('hidden');
+      }
+
+      // =================================================================
+      // REMOTE OVERLAY CONTROLS
+      // =================================================================
+      function setRemoteShellMode(mode) {
+        state.remoteShellMode = mode;
+        const shell = $('remoteShell');
+        if (shell && !state.isRemoteClient) {
+          shell.className = `remote-shell-${mode} bg-[#eaedf0] flex flex-col overflow-hidden`;
+        }
+        document.querySelectorAll('.remote-shell-btn').forEach((btn) => {
+          const active = btn.dataset.shell === mode;
+          btn.className = `remote-shell-btn rounded-[7px] px-2.5 py-1 text-[11px] cursor-pointer ${
+            active ? 'bg-white text-[#111316] font-bold' : 'bg-white/10 hover:bg-white/20 text-white font-semibold'
+          }`;
+        });
+        renderConnectedDevices();
+        requestAnimationFrame(paintAllCanvases);
+      }
+
+      function openRemoteOverlay() {
+        state.remoteOpen = true;
+        $('remoteApp').classList.remove('hidden');
+        logActivity('เปิดหน้าจำลอง Remote (มือถือ/แท็บเล็ต)');
+        syncAllUI();
+        requestAnimationFrame(paintAllCanvases);
+      }
+
+      function closeRemoteOverlay() {
+        if (state.isRemoteClient) {
+          exitRemoteClientToStudio();
+          return;
+        }
+        state.remoteOpen = false;
+        state.remoteLaserMode = false;
+        state.laser = null;
+        $('remoteApp').classList.add('hidden');
+        $('remotePopoverA').classList.add('hidden');
+        $('remotePopoverB').classList.add('hidden');
+        syncAllUI();
+      }
+
+      // =================================================================
+      // BOTTOM DOCK RESIZE ENGINE
+      // =================================================================
+      let dockPaintRaf = null;
+      function scheduleDockCanvasPaint() {
+        if (dockPaintRaf) cancelAnimationFrame(dockPaintRaf);
+        dockPaintRaf = requestAnimationFrame(() => {
+          dockPaintRaf = null;
+          try {
+            paintAllCanvases();
+          } catch (err) {
+            console.warn('[SlideDeck] Canvas redraw error:', err);
+          }
+        });
+      }
+
+      function getDockHeightBounds() {
+        const mainEl = $('studioMain');
+        const masterEl = $('studioMasterBar');
+        const handleEl = $('dockResizeHandle');
+        const mainH = mainEl ? mainEl.clientHeight : 0;
+        if (mainH < 120) return null;
+
+        const masterH = masterEl ? masterEl.offsetHeight : 62;
+        const handleH = handleEl ? handleEl.offsetHeight : 10;
+        const isDesktop = window.innerWidth >= 1024;
+        const minStageH = isDesktop
+          ? Math.min(316, Math.max(200, Math.floor(mainH * 0.48)))
+          : Math.min(200, Math.max(140, Math.floor(mainH * 0.36)));
+        const minDockH = 128;
+        const maxDockH = Math.max(minDockH, Math.floor(mainH - masterH - handleH - minStageH));
+        const defaultTarget = window.innerWidth >= 1280 ? 280 : (window.innerWidth >= 1024 ? 248 : 200);
+        const expandedH = Math.round(clamp(Math.min(maxDockH, Math.max(320, Math.round(mainH * 0.48))), minDockH, maxDockH));
+        const collapsedH = Math.round(clamp(Math.min(208, expandedH - 64), minDockH, maxDockH));
+        const fallbackH = Math.round(clamp(defaultTarget, minDockH, maxDockH));
+        return { mainH, minDockH, maxDockH, collapsedH, expandedH, fallbackH };
+      }
+
+      function applyDockHeight(requestedHeight, save = false, skipPaint = false) {
+        const dock = $('bottomDock');
+        if (!dock) return;
+        const bounds = getDockHeightBounds();
+        if (!bounds) return;
+
+        const target = (typeof requestedHeight === 'number' && Number.isFinite(requestedHeight))
+          ? requestedHeight
+          : bounds.fallbackH;
+        const clamped = Math.round(clamp(target, bounds.minDockH, bounds.maxDockH));
+        dock.style.height = `${clamped}px`;
+
+        const toggleBtn = $('btnDockHeightToggle');
+        if (toggleBtn) {
+          const canToggle = (bounds.expandedH - bounds.collapsedH) >= 24;
+          const isExpanded = canToggle && clamped >= (bounds.expandedH - 16);
+          toggleBtn.disabled = !canToggle;
+          toggleBtn.dataset.expanded = isExpanded ? '1' : '0';
+          toggleBtn.textContent = isExpanded ? 'ย่อแถบ' : 'ขยายสูง';
+          toggleBtn.classList.toggle('opacity-50', !canToggle);
+          toggleBtn.classList.toggle('cursor-not-allowed', !canToggle);
+          toggleBtn.classList.toggle('cursor-pointer', canToggle);
+        }
+
+        if (save) {
+          state.dockHeight = clamped;
+          try { localStorage.setItem(LS_DOCK_HEIGHT, String(clamped)); } catch (_) {}
+        }
+        if (!skipPaint) scheduleDockCanvasPaint();
+      }
+
+      // =================================================================
+      // POINTER INTERACTIONS (Studio Drawing/Laser & Remote Touch)
+      // =================================================================
+      function bindStudioOverlayInteractions(dispId) {
+        const canvas = $(`studioOverlay${dispId}`);
+        if (!canvas) return;
+        let drawingStroke = null;
+        let panState = null;
+
+        const toNorm = (e) => {
+          const rEl = canvas.getBoundingClientRect();
+          const slide = getCurrentSlide(dispId);
+          const sr = computeSlideRect(rEl.width || 1, rEl.height || 1, state.displays[dispId], slide ? (slide._aspect || 16 / 9) : 16 / 9);
+          return {
+            x: clamp((e.clientX - rEl.left - sr.x) / Math.max(1, sr.w), 0, 1),
+            y: clamp((e.clientY - rEl.top - sr.y) / Math.max(1, sr.h), 0, 1),
+            sr
+          };
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          state.activeDisplay = dispId;
+          const slide = getCurrentSlide(dispId);
+          if (!slide) return;
+          const pt = toNorm(e);
+
+          if (state.tool === 'pen') {
+            if (!state.strokesBySlide[slide.id]) state.strokesBySlide[slide.id] = [];
+            drawingStroke = { color: '#a62626', width: 0.0048, points: [{ x: pt.x, y: pt.y }] };
+            state.strokesBySlide[slide.id].push(drawingStroke);
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+            paintOverlayCanvas(dispId);
+            return;
+          }
+          if (state.tool === 'eraser') {
+            const arr = state.strokesBySlide[slide.id] || [];
+            state.strokesBySlide[slide.id] = arr.filter((st) =>
+              !st.points.some((p) => Math.hypot(p.x - pt.x, p.y - pt.y) < 0.06)
+            );
+            paintOverlayCanvas(dispId);
+            broadcastHostState(false);
+            return;
+          }
+          if (state.tool === 'laser') {
+            state.laser = { scope: state.syncAll ? 'all' : dispId, x: pt.x, y: pt.y };
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+            paintAllCanvases();
+            return;
+          }
+          if ((state.displays[dispId].zoom || 1) > 1.01) {
+            panState = { sx: e.clientX, sy: e.clientY, spx: state.displays[dispId].panX, spy: state.displays[dispId].panY };
+            canvas.style.cursor = 'grabbing';
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+            return;
+          }
+          syncAllUI();
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          const slide = getCurrentSlide(dispId);
+          if (!slide) return;
+          const pt = toNorm(e);
+
+          if (drawingStroke) {
+            drawingStroke.points.push({ x: pt.x, y: pt.y });
+            paintOverlayCanvas(dispId);
+            paintPopout(dispId);
+            return;
+          }
+          if (state.tool === 'laser') {
+            state.laser = { scope: state.syncAll ? 'all' : dispId, x: pt.x, y: pt.y };
+            paintAllCanvases();
+            return;
+          }
+          if (panState) {
+            const nx = clamp(panState.spx - (e.clientX - panState.sx) / Math.max(1, pt.sr.w), 0, 1);
+            const ny = clamp(panState.spy - (e.clientY - panState.sy) / Math.max(1, pt.sr.h), 0, 1);
+            setZoomPan(dispId, state.displays[dispId].zoom, nx, ny);
+          }
+        });
+
+        const endPtr = () => {
+          if (drawingStroke) {
+            drawingStroke = null;
+            logActivity(`วาดปากกาบนจอ ${dispId}`);
+            broadcastHostState(false);
+          }
+          if (panState) {
+            panState = null;
+            canvas.style.cursor = (state.displays[dispId].zoom || 1) > 1.01 ? 'grab' : 'pointer';
+          }
+        };
+        canvas.addEventListener('pointerup', endPtr);
+        canvas.addEventListener('pointercancel', endPtr);
+        canvas.addEventListener('pointerleave', () => {
+          if (state.tool === 'laser') {
+            state.laser = null;
+            paintAllCanvases();
+          }
+        });
+      }
+
+      function bindRemotePreviewGestures(dispId) {
+        const wrap = $(`remotePreviewWrap${dispId}`);
+        if (!wrap) return;
+        const ptrs = new Map();
+        let pinchDist = null;
+        let pinchStartZ = 1;
+        let swipeStartX = 0;
+        let swipeStartY = 0;
+        let panStart = null;
+        let lastTap = 0;
+        let laserActive = false;
+
+        const sendLaser = (e) => {
+          const r = wrap.getBoundingClientRect();
+          const x = clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1);
+          const y = clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1);
+          state.laser = { scope: state.syncAll ? 'all' : dispId, x, y };
+          paintAllCanvases();
+          if (state.isRemoteClient) {
+            const now = Date.now();
+            if (now - state.laserSendLast >= 30) {
+              state.laserSendLast = now;
+              sendClientCommand({ type: 'LASER', laser: state.laser });
+            }
+          }
+        };
+
+        wrap.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button, #remotePopoverA, #remotePopoverB')) return;
+          state.activeDisplay = dispId;
+
+          if (state.remoteLaserMode) {
+            laserActive = true;
+            try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+            sendLaser(e);
+            return;
+          }
+
+          ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (ptrs.size === 2) {
+            const arr = Array.from(ptrs.values());
+            pinchDist = Math.hypot(arr[1].x - arr[0].x, arr[1].y - arr[0].y);
+            pinchStartZ = state.displays[dispId].zoom || 1;
+            panStart = null;
+            return;
+          }
+
+          swipeStartX = e.clientX;
+          swipeStartY = e.clientY;
+          if ((state.displays[dispId].zoom || 1) > 1.01) {
+            panStart = { sx: e.clientX, sy: e.clientY, spx: state.displays[dispId].panX, spy: state.displays[dispId].panY };
+            try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+        });
+
+        wrap.addEventListener('pointermove', (e) => {
+          if (laserActive) {
+            sendLaser(e);
+            return;
+          }
+          if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          if (ptrs.size === 2 && pinchDist) {
+            const arr = Array.from(ptrs.values());
+            const d = Math.hypot(arr[1].x - arr[0].x, arr[1].y - arr[0].y);
+            setZoomPan(dispId, clamp(pinchStartZ * (d / pinchDist), 1, 4));
+            return;
+          }
+
+          if (panStart) {
+            const r = wrap.getBoundingClientRect();
+            const z = state.displays[dispId].zoom || 1;
+            const nx = clamp(panStart.spx - (e.clientX - panStart.sx) / Math.max(1, r.width * z), 0, 1);
+            const ny = clamp(panStart.spy - (e.clientY - panStart.sy) / Math.max(1, r.height * z), 0, 1);
+            setZoomPan(dispId, z, nx, ny);
+          }
+        });
+
+        const endPtr = (e) => {
+          if (laserActive) {
+            laserActive = false;
+            state.laser = null;
+            paintAllCanvases();
+            if (state.isRemoteClient) sendClientCommand({ type: 'LASER', laser: null });
+            return;
+          }
+          const wasPinch = ptrs.size >= 2;
+          ptrs.delete(e.pointerId);
+          if (ptrs.size < 2) pinchDist = null;
+          if (panStart) {
+            panStart = null;
+            return;
+          }
+          if (!wasPinch && e.type === 'pointerup') {
+            const dx = e.clientX - swipeStartX;
+            const dy = e.clientY - swipeStartY;
+            if ((state.displays[dispId].zoom || 1) <= 1.01 && Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+              stepSlide(state.syncAll ? 'ALL' : dispId, dx < 0 ? 1 : -1);
+              return;
+            }
+            if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+              const now = Date.now();
+              if (now - lastTap < 280) {
+                lastTap = 0;
+                const d = state.displays[dispId];
+                if ((d.zoom || 1) > 1.05) setZoomPan(dispId, 1, 0.5, 0.5);
+                else {
+                  const r = wrap.getBoundingClientRect();
+                  setZoomPan(dispId, 2, (e.clientX - r.left) / Math.max(1, r.width), (e.clientY - r.top) / Math.max(1, r.height));
+                }
+              } else {
+                lastTap = now;
+                syncRemoteUI();
+                paintAllCanvases();
+              }
+            }
+          }
+        };
+        wrap.addEventListener('pointerup', endPtr);
+        wrap.addEventListener('pointercancel', endPtr);
+      }
+
+      // =================================================================
+      // EVENT BINDINGS
+      // =================================================================
+      function bindEvents() {
+        $('btnToggleLeftSidebar').addEventListener('click', () => {
+          const el = $('leftSidebar');
+          el.classList.toggle('hidden');
+          el.classList.toggle('flex');
+        });
+        $('btnToggleRightSidebar').addEventListener('click', () => {
+          const el = $('rightSidebar');
+          el.classList.toggle('hidden');
+          el.classList.toggle('flex');
+        });
+        $('btnOpenSorter').addEventListener('click', openSorterModal);
+        $('btnCloseSorter').addEventListener('click', () => $('sorterModal').classList.add('hidden'));
+        $('btnPopoutActive').addEventListener('click', () => openPopout(state.activeDisplay));
+        $('btnOpenQrModal').addEventListener('click', () => {
+          $('qrModal').classList.remove('hidden');
+          renderQrCodes();
+          startHostPeer();
+        });
+        $('btnCloseQrModal').addEventListener('click', () => $('qrModal').classList.add('hidden'));
+        $('btnModalCopyCode').addEventListener('click', () => {
+          showToast(copyTextSafe(getRemoteShareUrl()) ? 'คัดลอกลิงก์รีโมทแล้ว' : 'ไม่สามารถคัดลอกได้');
+        });
+        $('btnCopyRoomCode').addEventListener('click', () => {
+          showToast(copyTextSafe(state.roomCode) ? `คัดลอกรหัส ${state.roomCode} แล้ว` : 'ไม่สามารถคัดลอกได้');
+        });
+        $('btnRegenRoom').addEventListener('click', regenerateRoomCode);
+        $('btnModalRegenRoom').addEventListener('click', regenerateRoomCode);
+        $('btnApplyCustomUrl').addEventListener('click', () => {
+          const val = ($('customBaseUrlInput').value || '').trim();
+          if (!val || !/^https?:\/\//i.test(val)) {
+            showToast('กรุณากรอก URL ที่ขึ้นต้นด้วย https://');
+            return;
+          }
+          state.customBaseUrl = val;
+          try { localStorage.setItem(LS_CUSTOM_URL, val); } catch (_) {}
+          renderQrCodes();
+          showToast('บันทึกลิงก์และสร้าง QR ใหม่แล้ว');
+        });
+        $('btnLaunchRemote').addEventListener('click', openRemoteOverlay);
+        $('btnRightLaunchRemote').addEventListener('click', openRemoteOverlay);
+        $('btnModalLaunchRemote').addEventListener('click', () => {
+          $('qrModal').classList.add('hidden');
+          openRemoteOverlay();
+        });
+
+        // Timer
+        $('btnTimerToggle').addEventListener('click', toggleTimer);
+        $('btnTimerReset').addEventListener('click', resetTimer);
+
+        // PDF Import & Search Filters
+        $('btnImportPdf').addEventListener('click', () => $('fileInputPdf').click());
+        $('fileInputPdf').addEventListener('change', (e) => {
+          importPdfFiles(e.target.files);
+          e.target.value = '';
+        });
+        $('slideSearchInput').addEventListener('input', (e) => {
+          state.slideSearch = e.target.value || '';
+          renderThumbnails();
+        });
+        document.querySelectorAll('.slide-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.slideFilter = btn.dataset.filter;
+            document.querySelectorAll('.slide-filter-btn').forEach((b) => {
+              const act = b === btn;
+              b.className = `slide-filter-btn rounded-full px-2.5 py-0.5 text-[10px] cursor-pointer ${
+                act ? 'bg-[#111316] text-[#f8f9fa] font-bold' : 'bg-[#fcfcfb] border b-soft text-[#5f6672] hover:text-[#181a1f] font-semibold'
+              }`;
+            });
+            renderThumbnails();
+          });
+        });
+
+        // Quick Tools Strip
+        document.querySelectorAll('.studio-tool-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const next = state.tool === btn.dataset.tool ? 'none' : btn.dataset.tool;
+            state.tool = next;
+            if (next !== 'laser') state.laser = null;
+            syncAllUI();
+          });
+        });
+        $('btnClearActiveInk').addEventListener('click', () => {
+          const s = getCurrentSlide(state.activeDisplay);
+          if (!s) return;
+          state.strokesBySlide[s.id] = [];
+          paintAllCanvases();
+          broadcastHostState(false);
+          showToast(`ล้างเส้นวาดบนจอ ${state.activeDisplay} แล้ว`);
+        });
+        $('btnQuickFreeze').addEventListener('click', () => togglePin(state.syncAll ? 'ALL' : state.activeDisplay));
+
+        // Per-Screen Card Selection & Controls
+        ['A', 'B'].forEach((id) => {
+          $(`studioCard${id}`).addEventListener('click', (e) => {
+            if (e.target.closest('button, select, canvas')) return;
+            state.activeDisplay = id;
+            syncAllUI();
+          });
+          $(`deckSelect${id}`).addEventListener('change', (e) => assignDeckToDisplay(id, e.target.value));
+          $(`btnStudioPin${id}`).addEventListener('click', () => togglePin(id));
+          $(`btnStudioZoom${id}`).addEventListener('click', () => {
+            const cur = state.displays[id].zoom || 1;
+            const next = cur < 1.4 ? 1.5 : (cur < 1.9 ? 2 : 1);
+            setZoomPan(id, next, 0.5, 0.5);
+          });
+          bindStudioOverlayInteractions(id);
+        });
+        $('btnStudioMuteA').addEventListener('click', () => {
+          state.displays.A.muted = !state.displays.A.muted;
+          logActivity(`จอ A: ${state.displays.A.muted ? 'ปิดเสียง' : 'เปิดเสียง'}`);
+          syncAllUI();
+        });
+        $('btnStudioPopB').addEventListener('click', () => openPopout('B'));
+
+        // Master Control Bar
+        $('btnMasterPrevA').addEventListener('click', () => stepSlide('A', -1));
+        $('btnMasterNextA').addEventListener('click', () => stepSlide('A', 1));
+        $('btnMasterPrevB').addEventListener('click', () => stepSlide('B', -1));
+        $('btnMasterNextB').addEventListener('click', () => stepSlide('B', 1));
+        $('btnMasterPrevAll').addEventListener('click', () => stepSlide('ALL', -1));
+        $('btnMasterNextAll').addEventListener('click', () => stepSlide('ALL', 1));
+        $('btnMasterSyncToggle').addEventListener('click', () => {
+          state.syncAll = !state.syncAll;
+          logActivity(state.syncAll ? 'เปิดโหมดควบคุมพร้อมกัน (A+B)' : 'สลับเป็นโหมดควบคุมแยกจอ');
+          syncAllUI();
+        });
+
+        // Bottom Dock Tabs & Font Sizing
+        document.querySelectorAll('.dock-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.dockTab = btn.dataset.dockTab;
+            document.querySelectorAll('.dock-tab-btn').forEach((b) => {
+              const act = b === btn;
+              b.className = `dock-tab-btn rounded-[8px] px-2.5 py-1 text-[11px] cursor-pointer ${
+                act ? 'bg-[#111316] text-[#f8f9fa] font-bold' : 'hover:bg-[#eaedf0] text-[#5f6672] font-semibold'
+              }`;
+            });
+            $('dockPanelNotes').classList.toggle('hidden', state.dockTab !== 'notes');
+            $('dockPanelTimeline').classList.toggle('hidden', state.dockTab !== 'timeline');
+            $('dockPanelActivity').classList.toggle('hidden', state.dockTab !== 'activity');
+          });
+        });
+
+        $('btnDesktopNoteMinus').addEventListener('click', () => {
+          state.desktopNoteSize = clamp(state.desktopNoteSize - 1, 12, 24);
+          try { localStorage.setItem(LS_NOTE_SIZE_D, String(state.desktopNoteSize)); } catch (_) {}
+          syncAllUI();
+        });
+        $('btnDesktopNotePlus').addEventListener('click', () => {
+          state.desktopNoteSize = clamp(state.desktopNoteSize + 1, 12, 24);
+          try { localStorage.setItem(LS_NOTE_SIZE_D, String(state.desktopNoteSize)); } catch (_) {}
+          syncAllUI();
+        });
+
+        // Media Timeline Controls
+        $('btnTimelinePlay').addEventListener('click', toggleMediaPlay);
+        $('btnTimelineReplay').addEventListener('click', replayMedia);
+
+        // Two-way Shared Notes Sync (Desktop ↔ Local Preview ↔ Real Mobile Remote via PeerJS)
+        const handleNotesInput = (sourceEl, mirrorEl, fromRemote) => {
+          state.sharedNotes = sourceEl.value;
+          try { localStorage.setItem(LS_SHARED_NOTES, state.sharedNotes); } catch (_) {}
+          if (mirrorEl && mirrorEl.value !== state.sharedNotes) {
+            mirrorEl.value = state.sharedNotes;
+          }
+          clearTimeout(state.notesBroadcastTimer);
+          state.notesBroadcastTimer = setTimeout(() => {
+            if (state.isRemoteClient && fromRemote) {
+              sendClientCommand({ type: 'NOTES', text: state.sharedNotes });
+            } else if (!state.isRemoteClient) {
+              Object.values(state.hostConns).forEach((c) => {
+                if (c.open) {
+                  try { c.send({ type: 'NOTES', text: state.sharedNotes }); } catch (_) {}
+                }
+              });
+            }
+          }, 100);
+        };
+        $('desktopSharedNotes').addEventListener('input', () => handleNotesInput($('desktopSharedNotes'), $('remoteSharedNotes'), false));
+        $('remoteSharedNotes').addEventListener('input', () => handleNotesInput($('remoteSharedNotes'), $('desktopSharedNotes'), true));
+
+        // Bottom Dock Drag Handle & Quick Expand Toggle
+        const dockHandle = $('dockResizeHandle');
+        if (dockHandle) {
+          let dragStartY = 0;
+          let dragStartH = 0;
+          let draggingDock = false;
+
+          dockHandle.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            const dock = $('bottomDock');
+            if (!dock) return;
+            draggingDock = true;
+            dragStartY = e.clientY;
+            dragStartH = dock.offsetHeight;
+            document.body.classList.add('resizing-dock');
+            dockHandle.classList.add('is-dragging');
+            try { dockHandle.setPointerCapture(e.pointerId); } catch (_) {}
+            e.preventDefault();
+          });
+
+          dockHandle.addEventListener('pointermove', (e) => {
+            if (!draggingDock) return;
+            if (e.cancelable) e.preventDefault();
+            const nextH = dragStartH + (dragStartY - e.clientY);
+            applyDockHeight(nextH, false);
+          });
+
+          const endDockDrag = (e) => {
+            if (!draggingDock) return;
+            draggingDock = false;
+            document.body.classList.remove('resizing-dock');
+            dockHandle.classList.remove('is-dragging');
+            const dock = $('bottomDock');
+            if (dock) applyDockHeight(dock.offsetHeight, true);
+            try {
+              if (dockHandle.hasPointerCapture && dockHandle.hasPointerCapture(e.pointerId)) {
+                dockHandle.releasePointerCapture(e.pointerId);
+              }
+            } catch (_) {}
+          };
+
+          dockHandle.addEventListener('pointerup', endDockDrag);
+          dockHandle.addEventListener('pointercancel', endDockDrag);
+          dockHandle.addEventListener('dblclick', () => {
+            state.dockHeight = null;
+            try { localStorage.removeItem(LS_DOCK_HEIGHT); } catch (_) {}
+            applyDockHeight(null, false);
+            showToast('รีเซ็ตความสูงแถบล่างแล้ว');
+          });
+        }
+
+        const dockToggleBtn = $('btnDockHeightToggle');
+        if (dockToggleBtn) {
+          dockToggleBtn.addEventListener('click', () => {
+            const bounds = getDockHeightBounds();
+            if (!bounds || (bounds.expandedH - bounds.collapsedH) < 24) return;
+            const isExpanded = dockToggleBtn.dataset.expanded === '1';
+            const nextH = isExpanded ? bounds.collapsedH : bounds.expandedH;
+            applyDockHeight(nextH, true);
+          });
+        }
+
+        // Remote Overlay Shell & Quick Action Controls
+        $('btnExitRemoteOverlay').addEventListener('click', closeRemoteOverlay);
+        $('btnRemoteHome').addEventListener('click', closeRemoteOverlay);
+        document.querySelectorAll('.remote-shell-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setRemoteShellMode(btn.dataset.shell));
+        });
+
+        $('btnRemoteSyncAll').addEventListener('click', () => {
+          haptic(12);
+          state.syncAll = !state.syncAll;
+          if (state.isRemoteClient) {
+            syncRemoteUI();
+            sendClientCommand({ type: 'SYNC_ALL', value: state.syncAll });
+          } else {
+            syncAllUI();
+          }
+        });
+        $('btnRemoteLaser').addEventListener('click', () => {
+          haptic(12);
+          state.remoteLaserMode = !state.remoteLaserMode;
+          if (!state.remoteLaserMode) {
+            state.laser = null;
+            if (state.isRemoteClient) sendClientCommand({ type: 'LASER', laser: null });
+          }
+          syncRemoteUI();
+          paintAllCanvases();
+        });
+        $('btnRemotePin').addEventListener('click', () => {
+          haptic(12);
+          togglePin(state.syncAll ? 'ALL' : state.activeDisplay);
+        });
+
+        // Remote Per-Screen Buttons & Popovers
+        ['A', 'B'].forEach((id) => {
+          $(`btnRemotePrev${id}`).addEventListener('click', () => stepSlide(state.syncAll ? 'ALL' : id, -1));
+          $(`btnRemoteNext${id}`).addEventListener('click', () => stepSlide(state.syncAll ? 'ALL' : id, 1));
+          $(`btnRemoteMore${id}`).addEventListener('click', (e) => {
+            e.stopPropagation();
+            const other = id === 'A' ? 'B' : 'A';
+            $(`remotePopover${other}`).classList.add('hidden');
+            $(`remotePopover${id}`).classList.toggle('hidden');
+          });
+          $(`btnRemoteZoomOut${id}`).addEventListener('click', () => setZoomPan(id, (state.displays[id].zoom || 1) - 0.5));
+          $(`btnRemoteZoomReset${id}`).addEventListener('click', () => setZoomPan(id, 1, 0.5, 0.5));
+          $(`btnRemoteZoomIn${id}`).addEventListener('click', () => setZoomPan(id, (state.displays[id].zoom || 1) + 0.5));
+          $(`btnRemotePopPin${id}`).addEventListener('click', () => {
+            togglePin(id);
+            $(`remotePopover${id}`).classList.add('hidden');
+          });
+          bindRemotePreviewGestures(id);
+        });
+
+        $('remoteShell').addEventListener('click', (e) => {
+          if (!e.target.closest('#remotePopoverA, #remotePopoverB, #btnRemoteMoreA, #btnRemoteMoreB')) {
+            $('remotePopoverA').classList.add('hidden');
+            $('remotePopoverB').classList.add('hidden');
+          }
+        });
+
+        // Remote Notes Font Size & Contextual Media
+        $('btnRemoteNoteMinus').addEventListener('click', () => {
+          state.remoteNoteSize = clamp(state.remoteNoteSize - 1, 12, 28);
+          try { localStorage.setItem(LS_NOTE_SIZE_R, String(state.remoteNoteSize)); } catch (_) {}
+          syncRemoteUI();
+        });
+        $('btnRemoteNotePlus').addEventListener('click', () => {
+          state.remoteNoteSize = clamp(state.remoteNoteSize + 1, 12, 28);
+          try { localStorage.setItem(LS_NOTE_SIZE_R, String(state.remoteNoteSize)); } catch (_) {}
+          syncRemoteUI();
+        });
+        $('btnRemoteMediaPlay').addEventListener('click', () => { haptic(10); toggleMediaPlay(); });
+        $('btnRemoteMediaReplay').addEventListener('click', () => { haptic(10); replayMedia(); });
+
+        // Global Keyboard Shortcuts
+        document.addEventListener('keydown', (e) => {
+          const tag = (e.target && e.target.tagName) || '';
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+          const k = (e.key || '').toLowerCase();
+          const c = e.code || '';
+
+          if (e.key === 'Escape') {
+            $('sorterModal').classList.add('hidden');
+            $('qrModal').classList.add('hidden');
+            if (state.remoteOpen && !state.isRemoteClient) closeRemoteOverlay();
+            return;
+          }
+          if (e.key === ' ' || c === 'Space' || e.key === 'ArrowRight' || c === 'ArrowRight') {
+            e.preventDefault();
+            stepSlide(state.syncAll ? 'ALL' : state.activeDisplay, 1);
+          } else if ((e.shiftKey && (e.key === 'ArrowLeft' || c === 'ArrowLeft')) || e.key === 'ArrowLeft' || c === 'ArrowLeft') {
+            e.preventDefault();
+            stepSlide(state.syncAll ? 'ALL' : state.activeDisplay, -1);
+          } else if (k === 'l' || c === 'KeyL') {
+            togglePin(state.syncAll ? 'ALL' : state.activeDisplay);
+          } else if (!state.isRemoteClient && (k === 'g' || c === 'KeyG')) {
+            if ($('sorterModal').classList.contains('hidden')) openSorterModal();
+            else $('sorterModal').classList.add('hidden');
+          }
+        });
+
+        // Responsive redraw on resize
+        let resizeRaf = null;
+        let lastMainH = 0;
+        let lastMasterH = 0;
+        const syncLayoutAndDock = () => {
+          if (resizeRaf) cancelAnimationFrame(resizeRaf);
+          resizeRaf = requestAnimationFrame(() => {
+            resizeRaf = null;
+            if (!state.isRemoteClient) {
+              const mainEl = $('studioMain');
+              const masterEl = $('studioMasterBar');
+              lastMainH = mainEl ? mainEl.clientHeight : 0;
+              lastMasterH = masterEl ? masterEl.offsetHeight : 0;
+              applyDockHeight(state.dockHeight, false, true);
+            }
+            scheduleDockCanvasPaint();
+          });
+        };
+        window.addEventListener('resize', syncLayoutAndDock);
+
+        if ('ResizeObserver' in window) {
+          const dockLayoutObserver = new ResizeObserver(() => {
+            if (state.isRemoteClient) return;
+            const mainEl = $('studioMain');
+            const masterEl = $('studioMasterBar');
+            const nextMainH = mainEl ? mainEl.clientHeight : 0;
+            const nextMasterH = masterEl ? masterEl.offsetHeight : 0;
+            if (nextMainH !== lastMainH || nextMasterH !== lastMasterH) {
+              syncLayoutAndDock();
+            }
+          });
+          if ($('studioMain')) dockLayoutObserver.observe($('studioMain'));
+          if ($('studioMasterBar')) dockLayoutObserver.observe($('studioMasterBar'));
+        }
+      }
+
+      // =================================================================
+      // BOOTSTRAP
+      // =================================================================
+      function updateMemoryBadge() {
+        const el = $('footerMemory');
+        if (!el) return;
+        if (performance && performance.memory && performance.memory.usedJSHeapSize) {
+          const mb = (performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(1);
+          el.textContent = `Memory: ${mb} MB`;
+        } else {
+          el.textContent = 'Memory: Local OK';
+        }
+      }
+
+      function init() {
+        logActivity('เริ่มต้นระบบ SlideDeck Pro Studio');
+        bindEvents();
+
+        // Detect ?remote=RM-XXXX when phone scans QR Code
+        let remoteParam = '';
+        try {
+          const params = new URLSearchParams(window.location.search);
+          remoteParam = params.get('remote') || '';
+        } catch (_) {}
+
+        if (remoteParam) {
+          enterRemoteClientMode(remoteParam);
+          return;
+        }
+
+        renderQrCodes();
+        syncAllUI();
+        applyDockHeight(state.dockHeight, false, true);
+        requestAnimationFrame(() => {
+          applyDockHeight(state.dockHeight, false, true);
+          paintAllCanvases();
+        });
+        updateMemoryBadge();
+        setInterval(updateMemoryBadge, 5000);
+
+        if (!isLocalOrSandbox()) {
+          startHostPeer();
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

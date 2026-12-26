@@ -2,7 +2,10 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>SlideDeck Pro — Desktop Studio &amp; Remote</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -220,6 +223,17 @@
       color: var(--muted);
       padding: 2px 2px 0;
     }
+    .lib-clear-btn {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+    .lib-clear-btn:hover { background: var(--danger-bg); }
     .deck-list {
       display: flex;
       flex-direction: column;
@@ -989,6 +1003,29 @@
       #remoteApp { gap: 5px; padding: 6px; }
       .rm-notes { min-height: 92px; height: 26%; }
     }
+    body.remote-mode,
+    #remoteApp,
+    #remoteApp *,
+    #rmJoinOverlay,
+    #rmJoinOverlay * {
+      touch-action: manipulation;
+    }
+    body.remote-mode {
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+    }
+    #remoteApp .rm-preview {
+      touch-action: none;
+    }
+    .rm-brand {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (max-width: 440px) {
+      .rm-brand { font-size: 12px; }
+      #rmClearCacheBtn, #rmRoomPill { font-size: 10.5px !important; padding: 0 7px !important; }
+    }
 
     /* Join Modal */
     .modal-backdrop {
@@ -1101,6 +1138,12 @@
         <div class="detach-group" role="group" aria-label="แยกหน้าจอโปรเจกเตอร์">
           <button id="btnDetachA" class="btn btn-sm" type="button">แยกจอ A</button>
           <button id="btnDetachB" class="btn btn-sm" type="button">แยกจอ B</button>
+          <button id="btnDetachBoth" class="btn btn-sm btn-dark" type="button" title="เปิดหน้าต่างจอ A และจอ B แยกกัน 2 หน้าต่าง">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path>
+            </svg>
+            แยกทั้งคู่ (2 หน้าต่าง)
+          </button>
           <button id="btnReturnAll" class="btn btn-sm hidden" type="button">ดึงกลับ Studio</button>
         </div>
       </div>
@@ -1118,8 +1161,8 @@
         </label>
 
         <div class="lib-header">
-          <span>คลังไฟล์ PDF</span>
-          <span id="libCount" class="tabular">0</span>
+          <span>คลังไฟล์ PDF (<span id="libCount" class="tabular">0</span>)</span>
+          <button id="btnClearDecks" class="lib-clear-btn" type="button" title="ลบไฟล์ PDF ทั้งหมดออกจากเครื่องและล้างแคช">ล้างคลัง</button>
         </div>
         <div id="deckListBox" class="deck-list"></div>
 
@@ -1344,7 +1387,10 @@
   <div id="remoteApp">
     <header class="rm-topbar">
       <span class="rm-brand">SlideDeck Pro — Remote</span>
-      <span id="rmRoomPill" class="pill tabular" style="height:24px;padding:0 10px;">รอเชื่อมต่อ</span>
+      <div class="tool-row" style="gap:6px;flex-wrap:nowrap;flex-shrink:0;">
+        <button id="rmClearCacheBtn" class="btn btn-sm" type="button" style="height:24px;padding:0 8px;font-size:11px;">ล้างแคช</button>
+        <span id="rmRoomPill" class="pill tabular" style="height:24px;padding:0 10px;">รอเชื่อมต่อ</span>
+      </div>
     </header>
 
     <div class="rm-quickbar">
@@ -1390,18 +1436,8 @@
     (() => {
       'use strict';
 
-      const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174';
-      const PDF_WORKER = `${PDFJS_BASE}/build/pdf.worker.min.js`;
+      const PDF_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
       if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER;
-
-      function loadPdfDoc(buf) {
-        return pdfjsLib.getDocument({
-          data: buf.slice(0),
-          cMapUrl: `${PDFJS_BASE}/cmaps/`,
-          cMapPacked: true,
-          standardFontDataUrl: `${PDFJS_BASE}/standard_fonts/`
-        }).promise;
-      }
 
       const DB_NAME = 'SlideDeckProSingleDB';
       const DB_STORE = 'pdfs';
@@ -1437,9 +1473,10 @@
         hostConns: new Map(),
         rmConn: null,
         rmPanes: {
-          A: { page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, img: '' },
-          B: { page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, img: '' }
+          A: { deckId: null, page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, img: '', lastSeq: 0 },
+          B: { deckId: null, page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, img: '', lastSeq: 0 }
         },
+        previewSeq: 0,
         isRemoteMode: false,
         // Strictly one independent window per screen!
         projWins: { A: null, B: null },
@@ -1466,10 +1503,10 @@
           detached: false,
           strokes: [],
           renderGen: 0,
-          renderTaskRef: { task: null },
+          renderTask: null,
           lastStudio: null,
           projGen: 0,
-          projTaskRef: { task: null },
+          projTask: null,
           projDebounce: null,
           projTimers: [],
           projLast: null
@@ -1591,6 +1628,18 @@
         } catch (_) {}
       }
 
+      async function dbClear() {
+        try {
+          const db = await openDb();
+          await new Promise((res, rej) => {
+            const tx = db.transaction(DB_STORE, 'readwrite');
+            tx.objectStore(DB_STORE).clear();
+            tx.oncomplete = res;
+            tx.onerror = () => rej(tx.error);
+          });
+        } catch (_) {}
+      }
+
       async function dbGetAll() {
         try {
           const db = await openDb();
@@ -1609,19 +1658,12 @@
       async function renderVectorViewport({ targetWin, deck, pageNum, canvas, overlayCanvas, vw, vh, zoom, normPanX, normPanY, fitMode, bg, strokes, prevTaskRef, genCheck }) {
         if (!deck || !canvas || vw <= 2 || vh <= 2) return null;
         const win = targetWin || window;
-        if (win !== window && win.closed) return null;
-
-        if (prevTaskRef && prevTaskRef.task) {
-          try { prevTaskRef.task.cancel(); } catch (_) {}
-          prevTaskRef.task = null;
-        }
-
         const dpr = computeEffectiveDpr(win, vw, vh);
         const targetW = Math.round(vw * dpr);
         const targetH = Math.round(vh * dpr);
 
         const page = await deck.pdfDoc.getPage(pageNum);
-        if ((genCheck && !genCheck()) || (win !== window && win.closed)) return null;
+        if (genCheck && !genCheck()) return null;
 
         const baseVp = page.getViewport({ scale: 1 });
         const { fitScale, fitW, fitH, fullW, fullH, maxNormX, maxNormY } =
@@ -1633,8 +1675,8 @@
         const ox = (vw - fullW) / 2 + clampedPanX * fitW;
         const oy = (vh - fullH) / 2 + clampedPanY * fitH;
 
-        // Offscreen double-buffer MUST use main document so PDF.js FontFace registrations stay accessible
-        const off = document.createElement('canvas');
+        // Offscreen double-buffer in the SAME window's document avoids flicker & cross-window bugs
+        const off = win.document.createElement('canvas');
         off.width = targetW;
         off.height = targetH;
         const offCtx = off.getContext('2d', { alpha: false });
@@ -1653,7 +1695,6 @@
         const vp = page.getViewport({ scale });
         if (prevTaskRef && prevTaskRef.task) {
           try { prevTaskRef.task.cancel(); } catch (_) {}
-          prevTaskRef.task = null;
         }
         const task = page.render({
           canvasContext: offCtx,
@@ -1667,12 +1708,10 @@
         } catch (err) {
           if (err && err.name === 'RenderingCancelledException') return null;
           throw err;
-        } finally {
-          if (prevTaskRef && prevTaskRef.task === task) prevTaskRef.task = null;
         }
         offCtx.restore();
 
-        if ((genCheck && !genCheck()) || (win !== window && win.closed)) return null;
+        if (genCheck && !genCheck()) return null;
 
         if (canvas.width !== targetW || canvas.height !== targetH) {
           canvas.width = targetW;
@@ -1683,7 +1722,6 @@
         canvas.style.transform = 'none';
 
         const ctx = canvas.getContext('2d', { alpha: false });
-        if (!ctx) return null;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(off, 0, 0);
 
@@ -1708,7 +1746,6 @@
         canvas.style.width = '100%';
         canvas.style.height = '100%';
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, w, h);
 
@@ -1763,9 +1800,10 @@
       }
 
       // Crisp Preview Generator for Remote (1200px so pinching in stays sharp on phones/tablets)
-      async function getRemotePreviewJpeg(deck, pageNum) {
+      async function getRemotePreviewJpeg(deck, pageNum, force = false) {
         const key = `${deck.id}_${pageNum}`;
-        if (state.remotePreviewCache.has(key)) return state.remotePreviewCache.get(key);
+        if (force) state.remotePreviewCache.delete(key);
+        if (!force && state.remotePreviewCache.has(key)) return state.remotePreviewCache.get(key);
         const page = await deck.pdfDoc.getPage(pageNum);
         const base = page.getViewport({ scale: 1 });
         const scale = Math.min(2.5, 1200 / base.width);
@@ -1797,7 +1835,7 @@
         for (const file of pdfs) {
           try {
             const buf = await file.arrayBuffer();
-            const pdfDoc = await loadPdfDoc(buf);
+            const pdfDoc = await pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
             const id = `pdf_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
             state.decks.set(id, { id, name: file.name, size: file.size, pdfDoc, numPages: pdfDoc.numPages, thumbs: new Map() });
             state.deckOrder.push(id);
@@ -1823,6 +1861,8 @@
         if (!deck) return;
         state.decks.delete(id);
         state.deckOrder = state.deckOrder.filter((x) => x !== id);
+        try { deck.thumbs?.clear?.(); } catch (_) {}
+        try { await deck.pdfDoc?.destroy?.(); } catch (_) {}
         await dbDelete(id);
         ['A', 'B'].forEach((sid) => {
           const s = state.screens[sid];
@@ -1837,6 +1877,37 @@
         renderDeckControls();
         syncAllScreens();
         renderThumbnails();
+      }
+
+      async function clearAllDecks() {
+        if (!state.deckOrder.length) {
+          toast('คลังไฟล์ว่างอยู่แล้ว');
+          return;
+        }
+        if (!confirm('ลบไฟล์ PDF ทั้งหมดออกจากคลังและล้างแคชสไลด์ใช่หรือไม่?')) return;
+        for (const deck of state.decks.values()) {
+          try { deck.thumbs?.clear?.(); } catch (_) {}
+          try { await deck.pdfDoc?.destroy?.(); } catch (_) {}
+        }
+        state.decks.clear();
+        state.deckOrder = [];
+        await dbClear();
+        state.remotePreviewCache.clear();
+        ['A', 'B'].forEach((sid) => {
+          const s = state.screens[sid];
+          s.deckId = null; s.page = 1; s.strokes = []; s.zoom = 1; s.panX = 0; s.panY = 0;
+        });
+        if (window.caches) {
+          try {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          } catch (_) {}
+        }
+        logActivity('ล้างคลังไฟล์ PDF และแคชทั้งหมดแล้ว');
+        renderDeckControls();
+        syncAllScreens();
+        renderThumbnails();
+        toast('ล้างคลังไฟล์และแคชทั้งหมดแล้ว');
       }
 
       function renderDeckControls() {
@@ -2003,6 +2074,7 @@
 
         emptyEl.classList.add('hidden');
         const gen = ++s.renderGen;
+        const taskRef = { task: s.renderTask };
         const res = await renderVectorViewport({
           targetWin: window,
           deck,
@@ -2017,9 +2089,10 @@
           fitMode: 'contain',
           bg: '#d9dde2',
           strokes: s.strokes,
-          prevTaskRef: s.renderTaskRef,
+          prevTaskRef: taskRef,
           genCheck: () => gen === s.renderGen && !s.detached
         });
+        s.renderTask = taskRef.task;
         if (res) {
           s.lastStudio = res;
           s.panX = res.normPanX;
@@ -2150,13 +2223,12 @@
             n.canvas.style.height = '100%';
             n.canvas.style.transform = 'none';
             const ctx = n.canvas.getContext('2d', { alpha: false });
-            if (ctx) {
-              ctx.fillStyle = '#000';
-              ctx.fillRect(0, 0, n.canvas.width, n.canvas.height);
-            }
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, n.canvas.width, n.canvas.height);
             return;
           }
           const gen = ++s.projGen;
+          const taskRef = { task: s.projTask };
           const res = await renderVectorViewport({
             targetWin: n.win,
             deck: d,
@@ -2171,9 +2243,10 @@
             fitMode: s.fitMode,
             bg: '#000000',
             strokes: s.strokes,
-            prevTaskRef: s.projTaskRef,
+            prevTaskRef: taskRef,
             genCheck: () => gen === s.projGen && s.detached
           });
+          s.projTask = taskRef.task;
           if (res) {
             s.projLast = res;
             s.panX = res.normPanX;
@@ -2193,12 +2266,9 @@
       function buildSingleProjectorHtml(sid) {
         return `<!doctype html><html lang="th"><head><meta charset="utf-8" />
           <title>SlideDeck Pro — จอ ${sid}</title>
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-          <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
           <style>
             *{box-sizing:border-box;margin:0;padding:0}
-            html,body{width:100vw;height:100vh;background:#000;overflow:hidden;font-family:'Inter','Noto Sans Thai','Sarabun','Leelawadee UI','Thonburi','Tahoma',-apple-system,BlinkMacSystemFont,sans-serif;color:#f8f9fa;-webkit-font-smoothing:antialiased}
+            html,body{width:100vw;height:100vh;background:#000;overflow:hidden;font-family:'Inter','Noto Sans Thai',sans-serif;color:#f8f9fa}
             html:fullscreen,html:-webkit-full-screen,body:fullscreen,body:-webkit-full-screen{width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;background:#000!important;overflow:hidden!important}
             .proj-pane{position:fixed;inset:0;width:100vw;height:100vh;background:#000;overflow:hidden;cursor:grab;touch-action:none;user-select:none}
             .proj-pane.drag{cursor:grabbing}
@@ -2208,7 +2278,7 @@
             .proj-pane:hover .proj-hud, body.show-hud .proj-hud{opacity:1}
             .proj-pill{font-size:11.5px;font-weight:700;padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
             .proj-sep{width:1px;height:18px;background:rgba(255,255,255,0.18);margin:0 2px}
-            button{font-family:inherit;height:28px;min-width:30px;padding:0 9px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.09);color:#fff;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+            button{height:28px;min-width:30px;padding:0 9px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.09);color:#fff;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
             button:hover{background:rgba(255,255,255,0.22)}
             button.is-active{background:#f8f9fa;color:#111316;border-color:#f8f9fa}
           </style></head><body>
@@ -2442,7 +2512,8 @@
       function detachScreens(screens) {
         const opened = [];
         const blocked = [];
-        screens.forEach((sid) => {
+        // Synchronous window.open calls inside the click gesture produce 2 distinct independent windows
+        screens.forEach((sid, idx) => {
           const ok = openSingleProjector(sid, {
             left: sid === 'A' ? 40 : 200,
             top: sid === 'A' ? 40 : 110
@@ -2497,6 +2568,7 @@
       function buildRemoteUrl() {
         const u = new URL(getRemoteBaseUrl());
         u.searchParams.set('remote', state.roomCode);
+        u.searchParams.set('_t', String(Date.now()));
         return u.toString();
       }
 
@@ -2544,7 +2616,7 @@
 
           conn.on('open', () => {
             conn.send({ type: 'NOTE_UPDATE', notes: state.notes });
-            ['A', 'B'].forEach((sid) => pushScreenMetaToConn(conn, sid));
+            ['A', 'B'].forEach((sid) => pushScreenMetaToConn(conn, sid, true));
           });
           conn.on('data', (msg) => handleHostIncoming(conn, msg));
           conn.on('close', () => {
@@ -2574,24 +2646,29 @@
         }
       }
 
-      async function pushScreenMetaToConn(conn, sid) {
+      async function pushScreenMetaToConn(conn, sid, force = false) {
         if (!conn || !conn.open) return;
         const s = state.screens[sid];
-        const deck = state.decks.get(s.deckId);
+        const targetDeckId = s.deckId;
+        const targetPage = s.page;
+        const deck = state.decks.get(targetDeckId);
         let img = '';
         if (deck) {
-          try { img = await getRemotePreviewJpeg(deck, s.page); } catch (_) {}
+          try { img = await getRemotePreviewJpeg(deck, targetPage, force); } catch (_) {}
         }
+        if (s.deckId !== targetDeckId || s.page !== targetPage) return;
         if (conn.open) {
           conn.send({
             type: 'PREVIEW',
             screen: sid,
-            page: deck ? s.page : 0,
+            deckId: deck ? targetDeckId : null,
+            page: deck ? targetPage : 0,
             total: deck ? deck.numPages : 0,
             pinned: s.pinned,
             zoom: s.zoom,
             panX: s.panX,
             panY: s.panY,
+            seq: ++state.previewSeq,
             img
           });
         }
@@ -2667,6 +2744,10 @@
             const dpr = pl.dpr || computeEffectiveDpr(pn.win, pl.vw, pl.vh);
             drawVectorOverlay(pn.overlay, pl.vw, pl.vh, dpr, pl.ox, pl.oy, pl.fullW, pl.fullH, state.screens[sid].strokes, pt);
           }
+        } else if (msg.type === 'REFRESH_PREVIEW') {
+          state.remotePreviewCache.clear();
+          if (conn.open) conn.send({ type: 'NOTE_UPDATE', notes: state.notes });
+          ['A', 'B'].forEach((sid) => pushScreenMetaToConn(conn, sid, true));
         } else if (msg.type === 'NOTE_UPDATE') {
           state.notes = msg.notes || '';
           localStorage.setItem(LS_NOTES, state.notes);
@@ -2676,7 +2757,7 @@
         }
       }
 
-      // ===== Remote Client UI + Full Pinch-to-Zoom / Pan / Double-Tap / Laser =====
+      // ===== Remote Client UI + Pinch-to-Zoom / Pan / Laser (Double-Tap Zoom Disabled) =====
       function getRmFittedRect(card, img) {
         const box = card.getBoundingClientRect();
         const natW = img.naturalWidth || 16;
@@ -2777,9 +2858,9 @@
             sendRm({ type: 'LASER', screen: sid, pt: null });
           };
 
-          let pinch = null, pan = null, swipe = null, lastTap = 0, lastSendTs = 0, laserActive = false;
+          let pinch = null, pan = null, swipe = null, lastSendTs = 0, laserActive = false;
 
-          // Multi-touch Pinch-to-Zoom + 1-finger Pan + Double-tap + Swipe
+          // Multi-touch Pinch-to-Zoom + 1-finger Pan + Swipe (Double-tap zoom disabled)
           card.addEventListener('touchstart', (e) => {
             if (e.target.closest('button, .rm-popover')) return;
             state.activeTarget = sid;
@@ -2817,26 +2898,6 @@
             }
 
             if (e.touches.length === 1) {
-              const now = Date.now();
-              if (now - lastTap < 270) {
-                pinch = null; pan = null; swipe = null; lastTap = 0;
-                if (p.zoom > 1.05) {
-                  p.zoom = 1; p.panX = 0; p.panY = 0;
-                } else {
-                  const { box, fitW, fitH } = getRmFittedRect(card, img);
-                  const t = e.touches[0];
-                  const relX = (t.clientX - (box.left + box.width / 2)) / fitW;
-                  const relY = (t.clientY - (box.top + box.height / 2)) / fitH;
-                  p.zoom = 2.5;
-                  const maxPan = (p.zoom - 1) / 2;
-                  p.panX = clamp(-relX * (p.zoom - 1), -maxPan, maxPan);
-                  p.panY = clamp(-relY * (p.zoom - 1), -maxPan, maxPan);
-                }
-                applyRmPaneTransform(sid);
-                sendRm({ type: 'ZOOM', screen: sid, zoom: p.zoom, panX: p.panX, panY: p.panY, fast: false });
-                return;
-              }
-              lastTap = now;
               const t = e.touches[0];
               if (p.zoom > 1.02) {
                 const { fitW, fitH } = getRmFittedRect(card, img);
@@ -3002,29 +3063,102 @@
         if (state.rmConn && state.rmConn.open) state.rmConn.send(msg);
       }
 
+      function resetRemotePanes() {
+        ['A', 'B'].forEach((sid) => {
+          state.rmPanes[sid] = { deckId: null, page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, img: '', lastSeq: 0 };
+          const img = $(`rmImg${sid}`);
+          const emp = $(`rmEmpty${sid}`);
+          if (img) {
+            img.removeAttribute('src');
+            img.classList.add('hidden');
+            img.style.transform = '';
+          }
+          if (emp) emp.classList.remove('hidden');
+          const pg = $(`rmPage${sid}`);
+          if (pg) pg.textContent = 'หน้า 0 / 0';
+          $(`rmPinBadge${sid}`)?.classList.add('hidden');
+          $(`rmZoomBadge${sid}`)?.classList.add('hidden');
+        });
+      }
+
+      async function purgeBrowserCaches() {
+        state.remotePreviewCache.clear();
+        if (window.caches) {
+          try {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          } catch (_) {}
+        }
+        if (navigator.serviceWorker?.getRegistrations) {
+          try {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.unregister()));
+          } catch (_) {}
+        }
+      }
+
+      async function clearRemoteCacheAndRefresh(reloadPage = false) {
+        resetRemotePanes();
+        await purgeBrowserCaches();
+        const btn = $('rmClearCacheBtn');
+        if (!reloadPage && state.rmConn && state.rmConn.open) {
+          sendRm({ type: 'REFRESH_PREVIEW' });
+          if (btn) {
+            btn.textContent = 'ล้างแล้ว ✓';
+            setTimeout(() => { btn.textContent = 'ล้างแคช'; }, 1200);
+          }
+          toast('ล้างแคชและรีเฟรชสไลด์ล่าสุดแล้ว');
+          return;
+        }
+        const u = new URL(window.location.href);
+        if (state.roomCode) u.searchParams.set('remote', state.roomCode);
+        u.searchParams.set('_t', String(Date.now()));
+        window.location.replace(u.toString());
+      }
+
       function connectAsRemote(code) {
         const clean = (code || '').trim().toUpperCase();
         if (!clean) { $('rmJoinErr').textContent = 'กรุณากรอกรหัสห้อง'; return; }
         $('rmJoinErr').textContent = 'กำลังเชื่อมต่อ...';
-        if (!state.peer) state.peer = new Peer(undefined, { debug: 0 });
+        resetRemotePanes();
+        if (state.rmConn) {
+          try { state.rmConn.close(); } catch (_) {}
+          state.rmConn = null;
+        }
+        if (!state.peer) {
+          state.peer = new Peer(undefined, { debug: 0 });
+          state.peer.on('error', () => {
+            $('rmJoinErr').textContent = 'ไม่พบห้องนี้ กรุณาตรวจสอบรหัส';
+          });
+        }
         const dial = () => {
           const conn = state.peer.connect(clean, { reliable: true });
           state.rmConn = conn;
           conn.on('open', () => {
+            if (state.rmConn !== conn) return;
             state.roomCode = clean;
+            $('rmJoinErr').textContent = '';
             $('rmRoomPill').textContent = `${clean} • เชื่อมต่อแล้ว`;
             $('rmRoomPill').classList.add('pill-live');
             $('rmJoinOverlay').classList.remove('open');
             conn.send({ type: 'HELLO', device: getDeviceLabel() });
           });
           conn.on('data', (msg) => {
-            if (!msg || !msg.type) return;
+            if (state.rmConn !== conn || !msg || !msg.type) return;
             if (msg.type === 'PREVIEW') {
               const sid = msg.screen;
               const p = state.rmPanes[sid];
+              if (!p) return;
+              if (typeof msg.seq === 'number') {
+                if (p.lastSeq && msg.seq < p.lastSeq) return;
+                p.lastSeq = msg.seq;
+              }
+              const nextDeckId = msg.deckId || null;
+              const deckChanged = p.deckId !== nextDeckId;
               const pageChanged = p.page !== msg.page;
+              p.deckId = nextDeckId;
               p.page = msg.page; p.total = msg.total; p.pinned = Boolean(msg.pinned);
-              if (pageChanged) { p.zoom = 1; p.panX = 0; p.panY = 0; }
+              if (deckChanged || pageChanged) { p.zoom = 1; p.panX = 0; p.panY = 0; }
               else if (typeof msg.zoom === 'number') {
                 p.zoom = msg.zoom;
                 if (typeof msg.panX === 'number') p.panX = msg.panX;
@@ -3035,7 +3169,7 @@
               if (msg.img && msg.total > 0) {
                 img.src = msg.img; img.classList.remove('hidden'); emp.classList.add('hidden');
               } else {
-                img.classList.add('hidden'); emp.classList.remove('hidden');
+                img.removeAttribute('src'); img.classList.add('hidden'); emp.classList.remove('hidden');
               }
               $(`rmPage${sid}`).textContent = msg.total ? `หน้า ${msg.page} / ${msg.total}` : 'หน้า 0 / 0';
               $(`rmPinBadge${sid}`).classList.toggle('hidden', !p.pinned);
@@ -3048,15 +3182,13 @@
             }
           });
           conn.on('close', () => {
+            if (state.rmConn !== conn) return;
             $('rmRoomPill').textContent = 'การเชื่อมต่อหลุด';
             $('rmRoomPill').classList.remove('pill-live');
           });
         };
         if (state.peer.open) dial();
-        else {
-          state.peer.once('open', dial);
-          state.peer.once('error', () => { $('rmJoinErr').textContent = 'ไม่พบห้องนี้ กรุณาตรวจสอบรหัส'; });
-        }
+        else state.peer.once('open', dial);
       }
 
       // ===== Studio Pointer Events (Zoom / Pan / Pen / Laser) =====
@@ -3169,6 +3301,7 @@
       // ===== Bind Events =====
       function bindEvents() {
         $('fileInput').addEventListener('change', (e) => { importFiles(e.target.files); e.target.value = ''; });
+        $('btnClearDecks').addEventListener('click', clearAllDecks);
         $('searchFilter').addEventListener('input', renderThumbnails);
 
         let dragDepth = 0;
@@ -3224,6 +3357,8 @@
 
         $('btnDetachA').addEventListener('click', () => state.screens.A.detached ? returnScreens(['A']) : detachScreens(['A']));
         $('btnDetachB').addEventListener('click', () => state.screens.B.detached ? returnScreens(['B']) : detachScreens(['B']));
+        // Always open 2 separate independent browser windows (Projector A & Projector B)
+        $('btnDetachBoth').addEventListener('click', () => detachScreens(['A', 'B']));
         $('btnReturnAll').addEventListener('click', () => returnScreens(['A', 'B']));
 
         $('btnSyncAll').addEventListener('click', () => { state.syncAll = !state.syncAll; updateGlobalUi(); broadcastHost({ type: 'SYNC_ALL', value: state.syncAll }); });
@@ -3352,7 +3487,9 @@
         $('rmPinBtn').addEventListener('click', () => {
           sendRm({ type: 'PIN', screen: state.syncAll ? 'ALL' : state.activeTarget });
         });
+        $('rmClearCacheBtn').addEventListener('click', () => clearRemoteCacheAndRefresh(false));
         $('rmJoinBtn').addEventListener('click', () => connectAsRemote($('rmJoinInput').value));
+        $('rmJoinInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') connectAsRemote($('rmJoinInput').value); });
 
         // Keyboard Shortcuts
         window.addEventListener('keydown', (e) => {
@@ -3389,6 +3526,37 @@
         if (rmCode) {
           state.isRemoteMode = true;
           document.body.classList.add('remote-mode');
+          resetRemotePanes();
+          ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+            document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+          });
+          document.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 1 && !e.target.closest('.rm-preview')) {
+              e.preventDefault();
+            }
+          }, { passive: false });
+          let lastGlobalTap = 0;
+          document.addEventListener('touchend', (e) => {
+            if (e.target.closest('button, input, textarea, select, label, .rm-popover')) return;
+            if (e.touches.length > 0 || e.changedTouches.length > 1) return;
+            const now = Date.now();
+            if (now - lastGlobalTap < 320) {
+              e.preventDefault();
+            }
+            lastGlobalTap = now;
+          }, { passive: false });
+          document.addEventListener('dblclick', (e) => {
+            if (e.target.closest('input, textarea')) return;
+            e.preventDefault();
+          }, { passive: false });
+          window.addEventListener('pageshow', (e) => {
+            if (e.persisted) {
+              resetRemotePanes();
+              const u = new URL(window.location.href);
+              u.searchParams.set('_t', String(Date.now()));
+              window.location.replace(u.toString());
+            }
+          });
           $('rmJoinInput').value = rmCode.toUpperCase();
           $('rmJoinOverlay').classList.add('open');
           connectAsRemote(rmCode);
@@ -3398,7 +3566,7 @@
         const saved = await dbGetAll();
         for (const rec of saved) {
           try {
-            const pdfDoc = await loadPdfDoc(rec.data);
+            const pdfDoc = await pdfjsLib.getDocument({ data: rec.data.slice(0) }).promise;
             state.decks.set(rec.id, { id: rec.id, name: rec.name, size: rec.size, pdfDoc, numPages: pdfDoc.numPages, thumbs: new Map() });
             state.deckOrder.push(rec.id);
           } catch (_) {}

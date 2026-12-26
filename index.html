@@ -23,17 +23,17 @@
       --ink: #111316;
       --muted: #555c68;
       --border: rgba(24, 26, 31, 0.08);
-      --border-strong: rgba(24, 26, 31, 0.14);
+      --border-strong: rgba(24, 26, 31, 0.16);
       --shadow-xs: 0 1px 2px rgba(17, 19, 22, 0.04);
-      --shadow-sm: 0 2px 8px rgba(17, 19, 22, 0.05), 0 1px 2px rgba(17, 19, 22, 0.03);
-      --shadow-md: 0 6px 18px rgba(17, 19, 22, 0.07), 0 2px 4px rgba(17, 19, 22, 0.03);
+      --shadow-sm: 0 2px 6px rgba(17, 19, 22, 0.06), 0 1px 2px rgba(17, 19, 22, 0.04);
+      --shadow-md: 0 6px 18px rgba(17, 19, 22, 0.08), 0 2px 4px rgba(17, 19, 22, 0.04);
       --accent: #181a1f;
       --accent-hover: #2d323b;
       --success: #2c6a50;
       --warn: #8a5a00;
-      --warn-bg: rgba(138, 90, 0, 0.13);
+      --warn-bg: rgba(138, 90, 0, 0.12);
       --danger: #a62626;
-      --danger-bg: rgba(166, 38, 38, 0.11);
+      --danger-bg: rgba(166, 38, 38, 0.1);
       --radius: 10px;
       --font: 'Inter', 'Noto Sans Thai', 'Sarabun', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Thonburi', 'Leelawadee UI', 'Tahoma', sans-serif;
     }
@@ -52,20 +52,19 @@
       box-shadow: var(--shadow-xs);
       transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
     }
-    .btn:hover { background: var(--surface-2); box-shadow: 0 2px 5px rgba(17, 19, 22, 0.06); }
+    .btn:hover { background: var(--surface-2); box-shadow: var(--shadow-sm); }
     .btn:active { transform: translateY(0.5px); }
     .btn-sm { height: 28px; padding: 0 9px; font-size: 12px; border-radius: 7px; }
     .btn-icon { width: 28px; padding: 0; }
     .btn-dark { background: var(--accent); color: #fff; border-color: var(--accent); }
     .btn-dark:hover { background: var(--accent-hover); }
-    .btn-warn.is-active { background: var(--warn-bg); color: var(--warn); border-color: rgba(138, 90, 0, 0.45); }
-    .btn-laser.is-active { background: var(--danger-bg); color: var(--danger); border-color: rgba(166, 38, 38, 0.45); }
+    .btn-warn.is-active { background: var(--warn-bg); color: var(--warn); border-color: rgba(138, 90, 0, 0.4); }
+    .btn-laser.is-active { background: var(--danger-bg); color: var(--danger); border-color: rgba(166, 38, 38, 0.4); }
     .btn.is-active:not(.btn-warn):not(.btn-laser) { background: var(--accent); color: #fff; border-color: var(--accent); }
     .pill {
       display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
       border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border);
       font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap;
-      box-shadow: var(--shadow-xs);
     }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: #9aa1ac; flex-shrink: 0; }
     .dot.ok { background: #2c6a50; }
@@ -83,16 +82,21 @@
     .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
     .brand-icon {
       width: 28px; height: 28px; border-radius: 7px; background: var(--accent); color: #fff;
-      display: grid; place-items: center;
+      display: grid; place-items: center; box-shadow: var(--shadow-xs);
+    }
+    .timer-pill {
+      display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px;
+      border-radius: 999px; background: var(--paper); border: 1px solid var(--border-strong);
+      font-size: 12px; font-weight: 700; color: var(--ink); box-shadow: var(--shadow-xs);
     }
     .studio-body {
       flex: 1; min-height: 0; display: grid; position: relative;
       grid-template-columns: 224px minmax(0, 1fr) 236px;
       transition: grid-template-columns 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .studio-body.hide-left { grid-template-columns: 0px minmax(0, 1fr) 236px; }
-    .studio-body.hide-right { grid-template-columns: 224px minmax(0, 1fr) 0px; }
-    .studio-body.hide-left.hide-right { grid-template-columns: 0px minmax(0, 1fr) 0px; }
+    .studio-body.hide-left { grid-template-columns: 28px minmax(0, 1fr) 236px; }
+    .studio-body.hide-right { grid-template-columns: 224px minmax(0, 1fr) 28px; }
+    .studio-body.hide-left.hide-right { grid-template-columns: 28px minmax(0, 1fr) 28px; }
     .sidebar {
       background: var(--surface); display: flex; flex-direction: column; gap: 10px;
       padding: 12px; min-height: 0; overflow-y: auto; overflow-x: hidden;
@@ -104,57 +108,34 @@
       padding-bottom: 6px; border-bottom: 1px solid var(--border); flex-shrink: 0;
     }
     .sidebar-title { font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
-    .edge-toggle {
-      position: absolute; top: 12px; z-index: 15;
-      display: none; align-items: center; justify-content: center;
-      width: 26px; height: 34px; background: var(--paper); color: var(--ink);
-      border: 1px solid var(--border-strong); cursor: pointer;
-      box-shadow: var(--shadow-sm);
-      transition: background 0.15s, transform 0.15s;
+    .collapsed-rail {
+      position: absolute; top: 0; bottom: 0; width: 28px; z-index: 15;
+      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      background: var(--surface); color: var(--muted);
+      border: none; cursor: pointer;
+      transition: background 0.15s, color 0.15s;
     }
-    .edge-toggle:hover { background: var(--surface-2); }
-    .edge-toggle.left { left: 0; border-left: none; border-radius: 0 8px 8px 0; }
-    .edge-toggle.right { right: 0; border-right: none; border-radius: 8px 0 0 8px; }
-    .studio-body.hide-left .edge-toggle.left { display: inline-flex; }
-    .studio-body.hide-right .edge-toggle.right { display: inline-flex; }
+    .collapsed-rail:hover { background: var(--surface-2); color: var(--ink); }
+    .collapsed-rail.left { left: 0; border-right: 1px solid var(--border); }
+    .collapsed-rail.right { right: 0; border-left: 1px solid var(--border); }
+    .collapsed-rail .rail-label {
+      writing-mode: vertical-rl; text-orientation: mixed;
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em;
+    }
+    .studio-body.hide-left .collapsed-rail.left { display: flex; }
+    .studio-body.hide-right .collapsed-rail.right { display: flex; }
     .studio-body.hide-left .sidebar-left,
     .studio-body.hide-right .sidebar-right {
-      opacity: 0; padding-left: 0; padding-right: 0; border: none; pointer-events: none;
+      opacity: 0; padding-left: 0; padding-right: 0; border: none; pointer-events: none; overflow: hidden;
     }
     .sidebar-left { border-right: 1px solid var(--border); }
     .sidebar-right { border-left: 1px solid var(--border); }
     .sec-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--muted); }
-    .deck-list { display: flex; flex-direction: column; gap: 6px; max-height: 165px; overflow-y: auto; flex-shrink: 0; }
-    .thumb-list { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
-    .thumb-item {
-      display: flex; align-items: center; gap: 8px; padding: 5px; border-radius: 8px;
-      background: var(--paper); border: 1.5px solid var(--border); cursor: pointer;
-      transition: border-color 0.12s, background 0.12s;
-    }
-    .thumb-item:hover { background: var(--surface-2); }
-    .thumb-item.is-active { border-color: var(--accent); background: #fff; }
-    .thumb-canvas { width: 88px; aspect-ratio: 16 / 9; border-radius: 4px; background: #111316; object-fit: contain; flex-shrink: 0; }
-    .thumb-meta { font-size: 11.5px; font-weight: 700; color: var(--ink); }
-    .device-list { display: flex; flex-direction: column; gap: 4px; max-height: 110px; overflow-y: auto; }
-    .device-item {
-      display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 7px;
-      background: var(--surface-2); font-size: 11.5px; font-weight: 600;
-    }
-    .timer-pill {
-      display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px;
-      border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border-strong);
-      font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
-    }
-    .rm-timer-pill {
-      display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px;
-      border-radius: 999px; background: #262a33; color: #f3f4f6;
-      border: 1px solid rgba(255,255,255,0.16); font-size: 11.5px; font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
+    .deck-list { display: flex; flex-direction: column; gap: 6px; min-height: 0; max-height: 180px; overflow-y: auto; flex-shrink: 0; }
     .deck-item {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
       padding: 7px 8px; border-radius: 8px; background: var(--paper); border: 1px solid var(--border);
-      font-size: 12px;
+      font-size: 12px; box-shadow: var(--shadow-xs);
     }
     .deck-meta { min-width: 0; flex: 1; }
     .deck-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -165,7 +146,19 @@
     }
     .deck-del:hover { background: var(--danger-bg); color: var(--danger); }
 
-    /* Center Stage: Preview locked to 16/9 so Notes fills remaining space */
+    /* Thumbnails */
+    .thumb-list { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
+    .thumb-item {
+      display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 8px;
+      background: var(--paper); border: 1.5px solid var(--border); cursor: pointer;
+      box-shadow: var(--shadow-xs); transition: border-color 0.12s, box-shadow 0.12s;
+    }
+    .thumb-item:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+    .thumb-item.is-active { border-color: var(--accent); box-shadow: var(--shadow-sm); }
+    .thumb-canvas { width: 100%; aspect-ratio: 16 / 9; background: #fff; border-radius: 5px; display: block; border: 1px solid var(--border); }
+    .thumb-label { font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; }
+
+    /* Center Stage */
     .studio-center { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 10px 12px; gap: 8px; overflow: hidden; }
     .stage-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
     .preview-grid {
@@ -174,11 +167,10 @@
     }
     .screen-card {
       display: flex; flex-direction: column; min-width: 0;
-      background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+      background: var(--paper); border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden;
       box-shadow: var(--shadow-sm);
-      transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .screen-card.is-target { border-color: rgba(24, 26, 31, 0.35); box-shadow: var(--shadow-md); }
+    .screen-card.is-target { border-color: var(--accent); box-shadow: var(--shadow-md); }
     .screen-head, .screen-foot {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
       padding: 6px 8px; background: var(--surface); flex-shrink: 0;
@@ -252,7 +244,7 @@
       padding: 10px 12px; font-size: 15px; line-height: 1.55; background: var(--paper); color: var(--ink);
     }
 
-    /* Right Sidebar QR */
+    /* Right Sidebar QR & Device List */
     .side-card {
       background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 10px; display: flex; flex-direction: column; gap: 8px;
@@ -261,103 +253,121 @@
     .qr-frame {
       width: 164px; height: 164px; margin: 0 auto; padding: 8px;
       background: #fff; border: 1px solid var(--border); border-radius: 8px;
-      display: grid; place-items: center;
-      box-shadow: var(--shadow-xs);
+      display: grid; place-items: center; box-shadow: var(--shadow-xs);
     }
     .qr-frame img, .qr-frame canvas { max-width: 100%; height: auto; }
     .room-code {
       text-align: center; font-size: 15px; font-weight: 700; letter-spacing: 0.08em;
       padding: 5px; background: var(--surface-2); border-radius: 7px;
     }
+    .device-list { display: flex; flex-direction: column; gap: 5px; }
+    .device-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 8px; border-radius: 7px; background: var(--surface); border: 1px solid var(--border);
+      font-size: 11.5px; font-weight: 600;
+    }
     .input {
       width: 100%; height: 30px; padding: 0 9px; border-radius: 7px;
       border: 1px solid var(--border-strong); background: var(--paper); color: var(--ink); font-size: 12px;
     }
 
-    /* ===== REMOTE APP ===== */
-    #remoteApp { display: none; flex-direction: column; height: 100dvh; background: #0f1115; color: #f3f4f6; overflow: hidden; }
+    /* ===== REMOTE APP (Monochrome White) ===== */
+    #remoteApp { display: none; flex-direction: column; height: 100dvh; background: var(--bg); color: var(--ink); overflow: hidden; }
     body.remote-mode #remoteApp { display: flex; }
-    body.remote-mode { background: #0f1115; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+    body.remote-mode { background: var(--bg); overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
     body.remote-mode, #remoteApp, #remoteApp *, #rmJoinOverlay, #rmJoinOverlay * { touch-action: manipulation; }
     .rm-topbar, .rm-quickbar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 8px 10px; background: #181b21; border-bottom: 1px solid rgba(255,255,255,0.1); flex-shrink: 0;
+      padding: 8px 10px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0;
+      box-shadow: var(--shadow-xs);
     }
-    .rm-brand { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    .rm-topbar .btn, .rm-quickbar .btn { background: #262a33; color: #f3f4f6; border-color: rgba(255,255,255,0.16); }
-    .rm-topbar .pill { background: #262a33; color: #d1d5db; border-color: rgba(255,255,255,0.14); }
-    .btn-rm-disc { background: rgba(185, 28, 28, 0.25) !important; color: #fca5a5 !important; border-color: rgba(239, 68, 68, 0.45) !important; }
-    .btn-rm-disc:hover { background: rgba(185, 28, 28, 0.42) !important; }
-    .rm-quickbar .btn.is-active:not(.btn-warn):not(.btn-laser) { background: #f3f4f6; color: #111316; border-color: #f3f4f6; }
-    .rm-quickbar .btn-warn.is-active { background: #b45309; color: #fff; border-color: #d97706; }
-    .rm-quickbar .btn-laser.is-active { background: #b91c1c; color: #fff; border-color: #dc2626; }
-    .rm-panes { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 4px; }
-    .rm-row { display: flex; flex-direction: column; gap: 5px; }
+    .rm-brand { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--ink); }
+    .rm-topbar .btn, .rm-quickbar .btn { background: var(--paper); color: var(--ink); border-color: var(--border-strong); }
+    .rm-topbar .pill { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
+    .btn-rm-disc { background: var(--danger-bg) !important; color: var(--danger) !important; border-color: rgba(166, 38, 38, 0.25) !important; }
+    .btn-rm-disc:hover { background: rgba(166, 38, 38, 0.18) !important; }
+    .rm-quickbar .btn.is-active:not(.btn-warn):not(.btn-laser) { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .rm-quickbar .btn-warn.is-active { background: var(--warn-bg); color: var(--warn); border-color: rgba(138, 90, 0, 0.4); }
+    .rm-quickbar .btn-laser.is-active { background: var(--danger-bg); color: var(--danger); border-color: rgba(166, 38, 38, 0.4); }
+    .rm-timer-pill {
+      display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px;
+      border-radius: 999px; background: var(--paper); color: var(--ink);
+      border: 1px solid var(--border-strong); font-size: 11.5px; font-weight: 700;
+      font-variant-numeric: tabular-nums; box-shadow: var(--shadow-xs);
+    }
+    .rm-panes { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 6px; }
+    .rm-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) 108px; gap: 8px;
+      align-items: stretch;
+    }
     .rm-preview {
-      position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 26vh;
-      background: #000; border-radius: 10px; border: 2px solid rgba(255,255,255,0.14);
+      position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 28vh;
+      background: #111316; border-radius: 10px; border: 1.5px solid var(--border-strong);
       overflow: hidden; display: grid; place-items: center; touch-action: none !important; user-select: none;
+      box-shadow: var(--shadow-sm);
     }
-    .rm-preview.target { border-color: #60a5fa; }
+    .rm-preview.target { border-color: var(--accent); box-shadow: var(--shadow-md); }
     .rm-preview img {
       width: 100%; height: 100%; object-fit: contain; pointer-events: none;
       transform-origin: center center; will-change: transform;
     }
     .rm-preview img.is-settling { transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
-    .rm-empty { font-size: 12px; color: #9ca3af; }
+    .rm-empty { font-size: 11.5px; color: #cbd5e1; text-align: center; padding: 6px; }
     .rm-chip-tl, .rm-chip-bl {
       position: absolute; z-index: 4; display: flex; gap: 4px; pointer-events: none;
-      font-size: 10.5px; font-weight: 700;
+      font-size: 10px; font-weight: 700;
     }
     .rm-chip-tl { top: 6px; left: 6px; }
     .rm-chip-bl {
       bottom: 6px; left: 6px; padding: 2px 7px; border-radius: 999px;
-      background: rgba(0,0,0,0.72); color: #fff;
+      background: rgba(255,255,255,0.92); color: var(--ink); box-shadow: var(--shadow-xs);
     }
-    .rm-badge { padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,0.72); color: #fff; }
-    .rm-badge-pin { background: #b45309; }
+    .rm-badge { padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.92); color: var(--ink); box-shadow: var(--shadow-xs); }
+    .rm-badge-pin { background: #181a1f; color: #fff; }
     .rm-zoom-badge {
       position: absolute; right: 6px; bottom: 6px; z-index: 6; height: 22px; padding: 0 8px;
-      border-radius: 999px; border: 1px solid rgba(255,255,255,0.28);
-      background: rgba(0,0,0,0.78); color: #fff; font-size: 11px; font-weight: 700; cursor: pointer;
+      border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.95); color: var(--ink); font-size: 10.5px; font-weight: 700; cursor: pointer;
     }
-    .rm-step-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; height: 40px; flex-shrink: 0; }
+    .rm-step-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; height: 100%; }
     .rm-step-btn {
-      border-radius: 9px; border: 1px solid rgba(255,255,255,0.16);
-      background: #232730; color: #fff; font-size: 13.5px; font-weight: 700;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+      height: 100%; min-height: 0; border-radius: 10px; border: 1px solid var(--border-strong);
+      background: var(--paper); color: var(--ink); font-size: 20px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: var(--shadow-sm); transition: background 0.12s, transform 0.08s;
     }
-    .rm-step-btn:active { background: #374151; }
+    .rm-step-btn:active { background: var(--surface-2); transform: scale(0.97); }
+    .rm-step-btn.next { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .rm-step-btn.next:active { background: var(--accent-hover); }
     .rm-notes {
-      flex: 1; min-height: 100px; margin-top: 4px; display: flex; flex-direction: column;
-      background: #181b21; border-top: 1px solid rgba(255,255,255,0.1);
+      flex: 1; min-height: 100px; margin: 4px 10px 10px; display: flex; flex-direction: column;
+      background: var(--paper); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      box-shadow: var(--shadow-sm);
     }
-    .rm-notes .notes-head { background: #181b21; color: #e5e7eb; border-bottom-color: rgba(255,255,255,0.08); }
-    .rm-notes .notes-area { background: #111318; color: #f3f4f6; font-size: 14.5px; }
+    .rm-notes .notes-head { background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--border); }
+    .rm-notes .notes-area { background: var(--paper); color: var(--ink); font-size: 14.5px; }
 
     /* Modal & Toast */
     .modal-backdrop {
-      position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.55);
+      position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.45);
       display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .modal-backdrop.open { display: flex; }
     .modal-card {
       width: 100%; max-width: 340px; background: var(--paper); color: var(--ink);
       border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+      box-shadow: var(--shadow-md);
     }
     .toast {
       position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(16px);
       z-index: 80; padding: 8px 14px; border-radius: 999px; background: #111316; color: #fff;
       font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
-      max-width: 90vw; text-align: center;
+      max-width: 90vw; text-align: center; box-shadow: var(--shadow-md);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     @media (max-width: 980px) {
-      .studio-body { grid-template-columns: 185px minmax(0, 1fr) 200px; }
-      .studio-body.hide-left { grid-template-columns: 0px minmax(0, 1fr) 200px; }
-      .studio-body.hide-right { grid-template-columns: 185px minmax(0, 1fr) 0px; }
-      .studio-body.hide-left.hide-right { grid-template-columns: 0px minmax(0, 1fr) 0px; }
+      .studio-body { grid-template-columns: 190px minmax(0, 1fr) 204px; }
     }
     @media (max-height: 700px) {
       .screen-viewport { max-height: 34vh; }
@@ -365,10 +375,6 @@
     @media (orientation: landscape) and (max-height: 520px) {
       .rm-panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
       .rm-preview { max-height: 44vh; }
-    }
-    @media (max-width: 440px) {
-      .rm-brand { font-size: 12px; }
-      #rmDisconnectBtn, #rmRoomPill { font-size: 10.5px !important; padding: 0 7px !important; }
     }
   </style>
 </head>
@@ -388,14 +394,13 @@
         </div>
         <span class="sep"></span>
         <span id="roomPill" class="pill tabular"><span class="dot"></span><span id="roomText">ROOM: —</span></span>
+        <div class="timer-pill tabular">
+          <span id="studioTimerVal">00:00</span>
+          <button id="btnTimerToggle" class="btn btn-sm" type="button" style="height:20px;padding:0 7px;font-size:10.5px;border-radius:999px;">เริ่ม</button>
+          <button id="btnTimerReset" class="btn btn-sm" type="button" style="height:20px;padding:0 7px;font-size:10.5px;border-radius:999px;">รีเซ็ต</button>
+        </div>
       </div>
       <div class="row" style="flex-wrap:nowrap;">
-        <div class="timer-pill">
-          <span id="studioTimerVal">00:00</span>
-          <button id="btnTimerToggle" class="btn btn-sm btn-icon" type="button" style="height:22px;width:22px;padding:0;font-size:10px;" title="เริ่ม/หยุดเวลา">▶</button>
-          <button id="btnTimerReset" class="btn btn-sm btn-icon" type="button" style="height:22px;width:22px;padding:0;font-size:10px;" title="รีเซ็ตเวลา">↺</button>
-        </div>
-        <span class="sep"></span>
         <button id="btnDetachA" class="btn btn-sm" type="button">แยกจอ A</button>
         <button id="btnDetachB" class="btn btn-sm" type="button">แยกจอ B</button>
         <button id="btnReturnAll" class="btn btn-sm hidden" type="button">ดึงกลับ Studio</button>
@@ -403,16 +408,19 @@
     </header>
 
     <div id="studioBody" class="studio-body">
-      <button id="btnShowLeft" class="edge-toggle left" type="button" title="แสดงแถบซ้าย">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      <button id="btnShowLeft" class="collapsed-rail left" type="button" title="แสดงแถบซ้าย">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        <span class="rail-label">สไลด์</span>
       </button>
-      <button id="btnShowRight" class="edge-toggle right" type="button" title="แสดงแถบขวา">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      <button id="btnShowRight" class="collapsed-rail right" type="button" title="แสดงแถบขวา">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        <span class="rail-label">รีโมต</span>
       </button>
+
       <aside class="sidebar sidebar-left">
         <div class="sidebar-head">
-          <span class="sidebar-title">คลังไฟล์ & สไลด์</span>
-          <button id="btnToggleLeft" class="btn btn-sm btn-icon" type="button" style="height:24px;width:24px;" title="ซ่อนแถบซ้าย">
+          <span class="sidebar-title">คลังไฟล์ &amp; สไลด์</span>
+          <button id="btnHideLeft" class="btn btn-sm btn-icon" type="button" title="ซ่อนแถบซ้าย" style="height:22px;width:22px;">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
           </button>
         </div>
@@ -425,7 +433,7 @@
         </div>
         <div id="deckListBox" class="deck-list"></div>
         <div class="sec-head" style="margin-top:4px;">
-          <span>หน้าสไลด์ (<span id="thumbScreenLabel">จอ A</span>)</span>
+          <span>หน้าสไลด์ (จอ <span id="thumbScreenLabel">A</span>)</span>
         </div>
         <div id="thumbListBox" class="thumb-list"></div>
       </aside>
@@ -473,14 +481,14 @@
 
       <aside class="sidebar sidebar-right">
         <div class="sidebar-head">
-          <button id="btnToggleRight" class="btn btn-sm btn-icon" type="button" style="height:24px;width:24px;" title="ซ่อนแถบขวา">
+          <span class="sidebar-title">Mobile Remote</span>
+          <button id="btnHideRight" class="btn btn-sm btn-icon" type="button" title="ซ่อนแถบขวา" style="height:22px;width:22px;">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
           </button>
-          <span class="sidebar-title">การเชื่อมต่อ</span>
         </div>
         <div class="side-card">
           <div class="sec-head">
-            <span>Mobile Remote</span>
+            <span>QR เชื่อมต่อ</span>
             <span class="pill tabular" style="height:22px;padding:0 7px;">เชื่อมต่อ: <span id="peerCount">0</span></span>
           </div>
           <div id="qrBox" class="qr-frame"></div>
@@ -492,11 +500,14 @@
             <input id="baseUrlInput" class="input" type="url" placeholder="https://username.github.io/repo/" />
             <button id="btnApplyBaseUrl" class="btn btn-sm btn-dark" type="button">อัปเดต QR</button>
           </div>
-          <div class="sec-head" style="margin-top:4px;">
+        </div>
+
+        <div class="side-card">
+          <div class="sec-head">
             <span>อุปกรณ์ที่เชื่อมต่อ</span>
           </div>
           <div id="deviceListBox" class="device-list">
-            <div style="font-size:11px;color:var(--muted);">ยังไม่มีอุปกรณ์เชื่อมต่อ</div>
+            <div style="font-size:11.5px;color:var(--muted);">ยังไม่มีอุปกรณ์เชื่อมต่อ</div>
           </div>
         </div>
       </aside>
@@ -506,11 +517,11 @@
   <!-- REMOTE APP -->
   <div id="remoteApp">
     <header class="rm-topbar">
-      <span class="rm-brand">SlideDeck Pro — Remote</span>
+      <span class="rm-brand">SlideDeck Pro</span>
       <div class="row" style="flex-wrap:nowrap;flex-shrink:0;gap:5px;">
-        <span id="rmTimerPill" class="rm-timer-pill">00:00</span>
+        <span id="rmTimerVal" class="rm-timer-pill tabular">00:00</span>
         <span id="rmRoomPill" class="pill tabular" style="height:24px;padding:0 9px;">รอเชื่อมต่อ</span>
-        <button id="rmDisconnectBtn" class="btn btn-sm btn-rm-disc hidden" type="button" style="height:24px;padding:0 8px;font-size:11px;">ตัดการเชื่อมต่อ</button>
+        <button id="rmDisconnectBtn" class="btn btn-sm btn-rm-disc hidden" type="button" style="height:24px;padding:0 8px;font-size:11px;">ตัด</button>
       </div>
     </header>
     <div class="rm-quickbar">
@@ -524,7 +535,7 @@
     <section class="rm-notes">
       <div class="notes-head">
         <span>โน้ตผู้บรรยาย</span>
-        <span id="rmNoteSync" style="font-size:10.5px;color:#34d399;">ซิงค์แล้ว</span>
+        <span id="rmNoteSync" style="font-size:10.5px;color:var(--success);">ซิงค์แล้ว</span>
       </div>
       <textarea id="rmNotesInput" class="notes-area" placeholder="โน้ตผู้บรรยาย (ซิงค์กับคอมพิวเตอร์)..."></textarea>
     </section>
@@ -561,6 +572,13 @@
       const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
       const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      }
+
       function createPdfLoadOptions(buf) {
         return {
           data: buf,
@@ -571,7 +589,6 @@
         };
       }
 
-      // Wipe leftover IndexedDB / Cache Storage / Service Workers on every boot
       async function wipeLegacyStorage() {
         try { indexedDB.deleteDatabase(LEGACY_DB_NAME); } catch (_) {}
         if (window.caches) {
@@ -611,10 +628,6 @@
         roomCode: '',
         peer: null,
         conns: new Set(),
-        connMeta: new Map(),
-        timerRunning: false,
-        timerSec: 0,
-        timerInterval: null,
         rmConn: null,
         manualDisconnect: false,
         isRemoteMode: false,
@@ -623,6 +636,10 @@
         projWins: { A: null, B: null },
         projObservers: { A: null, B: null },
         studioObservers: { A: null, B: null },
+        timerSec: 0,
+        timerRunning: false,
+        timerInterval: null,
+        lastThumbDeckId: null,
         rmPanes: {
           A: { deckId: null, page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, lastSeq: 0 },
           B: { deckId: null, page: 0, total: 0, zoom: 1, panX: 0, panY: 0, pinned: false, lastSeq: 0 }
@@ -673,7 +690,6 @@
         };
       }
 
-      // Normalize wheel delta across mouse wheel (lines/pages) and trackpad pixels
       function wheelZoomFactor(e) {
         let dy = e.deltaY;
         if (e.deltaMode === 1) dy *= 16;
@@ -682,7 +698,6 @@
         return Math.exp(-clamp(dy, -260, 260) * speed);
       }
 
-      // ===== Vector PDF Renderer (offscreen canvas always created on main window.document) =====
       function blitCanvasToTarget(srcCanvas, dstCanvas) {
         const dstCtx = dstCanvas.getContext('2d', { alpha: false });
         if (!dstCtx) return;
@@ -866,7 +881,6 @@
         }
       }
 
-      // ===== Smooth Zoom/Pan Animation Engine (dt-independent exponential easing) =====
       function setImmediateView(s, zoom, panX, panY) {
         s.zoom = s.targetZoom = zoom;
         s.panX = s.targetPanX = panX;
@@ -1026,7 +1040,7 @@
           </article>`).join('');
       }
 
-      // ===== File Import & Library (in-memory only: zero persistence across reload) =====
+      // ===== File Import & Library =====
       async function importFiles(files) {
         let added = 0;
         for (const file of files) {
@@ -1099,7 +1113,68 @@
         });
       }
 
-      // ===== Sync Desktop, Projector & Remote =====
+      async function renderThumbnails() {
+        const box = $('thumbListBox');
+        const lbl = $('thumbScreenLabel');
+        if (!box) return;
+        const sid = state.activeTarget;
+        const s = state.screens[sid];
+        if (lbl) lbl.textContent = sid;
+        const deck = state.decks.get(s.deckId);
+        if (!deck) {
+          box.innerHTML = '<div style="font-size:11.5px;color:var(--muted);">เลือกไฟล์ PDF เพื่อดูหน้าสไลด์</div>';
+          state.lastThumbDeckId = null;
+          return;
+        }
+        if (state.lastThumbDeckId !== deck.id) {
+          state.lastThumbDeckId = deck.id;
+          box.innerHTML = '';
+          for (let i = 1; i <= deck.numPages; i++) {
+            const item = document.createElement('div');
+            item.className = `thumb-item ${i === s.page ? 'is-active' : ''}`;
+            item.dataset.page = String(i);
+            item.innerHTML = `<canvas class="thumb-canvas"></canvas><span class="thumb-label tabular">หน้า ${i}</span>`;
+            item.addEventListener('click', () => {
+              if (s.pinned) { toast(`จอ ${sid} ถูกล็อคอยู่`); return; }
+              s.page = i;
+              setImmediateView(s, 1, 0, 0);
+              s.strokes = [];
+              syncAllScreens();
+            });
+            box.appendChild(item);
+            const canvas = item.querySelector('canvas');
+            deck.pdfDoc.getPage(i).then((page) => {
+              if (state.lastThumbDeckId !== deck.id) return;
+              const vp0 = page.getViewport({ scale: 1 });
+              const sc = 180 / vp0.width;
+              const vp = page.getViewport({ scale: sc });
+              canvas.width = Math.round(vp.width);
+              canvas.height = Math.round(vp.height);
+              page.render({ canvasContext: canvas.getContext('2d'), viewport: vp });
+            }).catch(() => {});
+          }
+        } else {
+          box.querySelectorAll('.thumb-item').forEach((el) => {
+            el.classList.toggle('is-active', Number(el.dataset.page) === s.page);
+          });
+        }
+      }
+
+      function renderDeviceList() {
+        const box = $('deviceListBox');
+        if (!box) return;
+        if (!state.conns.size) {
+          box.innerHTML = '<div style="font-size:11.5px;color:var(--muted);">ยังไม่มีอุปกรณ์เชื่อมต่อ</div>';
+          return;
+        }
+        let idx = 1;
+        box.innerHTML = [...state.conns].map(() => `
+          <div class="device-item">
+            <span class="row" style="gap:6px;"><span class="dot ok"></span>Remote #${idx++}</span>
+            <span style="font-size:10.5px;color:var(--success);">ออนไลน์</span>
+          </div>`).join('');
+      }
+
       function syncZoomHud(sid) {
         const s = state.screens[sid];
         const zPct = `${Math.round(s.targetZoom * 100)}%`;
@@ -1110,69 +1185,6 @@
         const br = $(`btnZoomReset${sid}`);
         if (br) br.textContent = zPct;
         $(`viewport${sid}`)?.classList.toggle('can-pan', s.targetZoom > 1.01 && state.tool === 'none' && !s.detached && Boolean(s.deckId));
-      }
-
-      let lastThumbDeckId = null;
-      async function renderThumbnails() {
-        const box = $('thumbListBox');
-        const label = $('thumbScreenLabel');
-        if (!box) return;
-        const sid = state.activeTarget;
-        const s = state.screens[sid];
-        if (label) label.textContent = `จอ ${sid}`;
-        const deck = state.decks.get(s.deckId);
-        if (!deck) {
-          lastThumbDeckId = null;
-          box.innerHTML = '<div style="font-size:11.5px;color:var(--muted);">เลือกไฟล์ PDF เพื่อดูหน้าสไลด์</div>';
-          return;
-        }
-        if (lastThumbDeckId === deck.id && box.children.length === deck.numPages) {
-          Array.from(box.children).forEach((el, idx) => {
-            el.classList.toggle('is-active', idx + 1 === s.page);
-          });
-          return;
-        }
-        lastThumbDeckId = deck.id;
-        box.innerHTML = '';
-        for (let p = 1; p <= deck.numPages; p++) {
-          const item = document.createElement('div');
-          item.className = `thumb-item${p === s.page ? ' is-active' : ''}`;
-          item.innerHTML = `<canvas class="thumb-canvas"></canvas><span class="thumb-meta tabular">หน้า ${p}</span>`;
-          item.addEventListener('click', () => {
-            if (s.pinned) { toast(`จอ ${sid} ถูกล็อคอยู่`); return; }
-            s.page = p;
-            setImmediateView(s, 1, 0, 0);
-            s.strokes = [];
-            syncAllScreens();
-          });
-          box.appendChild(item);
-          const canvas = item.querySelector('canvas');
-          deck.pdfDoc.getPage(p).then((page) => {
-            if (lastThumbDeckId !== deck.id) return;
-            const base = page.getViewport({ scale: 1 });
-            const scale = 176 / Math.max(1, base.width);
-            const vp = page.getViewport({ scale });
-            canvas.width = Math.round(vp.width);
-            canvas.height = Math.round(vp.height);
-            const ctx = canvas.getContext('2d', { alpha: false });
-            ctx.fillStyle = '#fff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            page.render({ canvasContext: ctx, viewport: vp });
-          }).catch(() => {});
-        }
-      }
-
-      function renderDeviceList() {
-        const box = $('deviceListBox');
-        if (!box) return;
-        if (!state.conns.size) {
-          box.innerHTML = '<div style="font-size:11px;color:var(--muted);">ยังไม่มีอุปกรณ์เชื่อมต่อ</div>';
-          return;
-        }
-        box.innerHTML = Array.from(state.conns).map((conn) => {
-          const name = state.connMeta.get(conn) || 'อุปกรณ์ Remote';
-          return `<div class="device-item"><span class="dot ok"></span><span>${escapeHtml(name)}</span></div>`;
-        }).join('');
       }
 
       function updateGlobalUi() {
@@ -1190,49 +1202,14 @@
           $(`btnDetach${sid}`).textContent = s.detached ? `ดึงจอ ${sid} กลับ` : `แยกจอ ${sid}`;
           syncZoomHud(sid);
         });
-        renderThumbnails();
         const actDeck = state.decks.get(state.screens[state.activeTarget].deckId);
         $('activeFilePill').textContent = actDeck ? `จอ ${state.activeTarget}: ${actDeck.name}` : 'ยังไม่ได้เลือกไฟล์ PDF';
         $('btnSyncAll').classList.toggle('is-active', state.syncAll);
         $('btnToolLaser').classList.toggle('is-active', state.tool === 'laser');
         $('btnToolPen').classList.toggle('is-active', state.tool === 'pen');
         $('btnReturnAll').classList.toggle('hidden', !(state.screens.A.detached || state.screens.B.detached));
-      }
-
-      function formatTime(sec) {
-        const m = String(Math.floor(sec / 60)).padStart(2, '0');
-        const s = String(sec % 60).padStart(2, '0');
-        return `${m}:${s}`;
-      }
-
-      function updateTimerUi() {
-        const txt = formatTime(state.timerSec);
-        if ($('studioTimerVal')) $('studioTimerVal').textContent = txt;
-        if ($('btnTimerToggle')) $('btnTimerToggle').textContent = state.timerRunning ? '⏸' : '▶';
-        if ($('rmTimerPill')) $('rmTimerPill').textContent = txt;
-      }
-
-      function toggleTimer() {
-        state.timerRunning = !state.timerRunning;
-        if (state.timerRunning) {
-          if (state.timerInterval) clearInterval(state.timerInterval);
-          state.timerInterval = setInterval(() => {
-            state.timerSec += 1;
-            updateTimerUi();
-            broadcastHost({ type: 'TIMER', sec: state.timerSec, running: state.timerRunning });
-          }, 1000);
-        } else if (state.timerInterval) {
-          clearInterval(state.timerInterval);
-          state.timerInterval = null;
-        }
-        updateTimerUi();
-        broadcastHost({ type: 'TIMER', sec: state.timerSec, running: state.timerRunning });
-      }
-
-      function resetTimer() {
-        state.timerSec = 0;
-        updateTimerUi();
-        broadcastHost({ type: 'TIMER', sec: state.timerSec, running: state.timerRunning });
+        renderThumbnails();
+        renderDeviceList();
       }
 
       function scheduleStudioRender(sid, immediate = false, delayMs = 120) {
@@ -1339,6 +1316,39 @@
         animateView(sid, s.detached, false);
       }
 
+      // ===== Timer =====
+      function updateTimerUi() {
+        const txt = formatTime(state.timerSec);
+        if ($('studioTimerVal')) $('studioTimerVal').textContent = txt;
+        if ($('rmTimerVal')) $('rmTimerVal').textContent = txt;
+        if ($('btnTimerToggle')) $('btnTimerToggle').textContent = state.timerRunning ? 'หยุด' : 'เริ่ม';
+      }
+
+      function toggleTimer() {
+        state.timerRunning = !state.timerRunning;
+        if (state.timerRunning) {
+          state.timerInterval = setInterval(() => {
+            state.timerSec++;
+            updateTimerUi();
+            broadcastHost({ type: 'TIMER', sec: state.timerSec, running: true });
+          }, 1000);
+        } else {
+          clearInterval(state.timerInterval);
+          state.timerInterval = null;
+          broadcastHost({ type: 'TIMER', sec: state.timerSec, running: false });
+        }
+        updateTimerUi();
+      }
+
+      function resetTimer() {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+        state.timerRunning = false;
+        state.timerSec = 0;
+        updateTimerUi();
+        broadcastHost({ type: 'TIMER', sec: 0, running: false });
+      }
+
       // ===== Independent Detached Projector Windows =====
       function getProjectorNodes(sid) {
         const win = state.projWins[sid];
@@ -1379,7 +1389,7 @@
 
       function scheduleProjectorSettlingRenders(sid) {
         const s = state.screens[sid];
-        s.projLastKey = ''; // บังคับให้เรนเดอร์ใหม่เมื่อขนาดจอเปลี่ยน
+        s.projLastKey = '';
         scheduleProjectorRender(sid, false, 120);
         if (s.projSettleTimer) clearTimeout(s.projSettleTimer);
         s.projSettleTimer = setTimeout(() => {
@@ -1765,7 +1775,6 @@
         for (const c of state.conns) pushScreenMetaToConn(c, sid);
       }
       function dropHostConn(conn, notifyMsg = '') {
-        state.connMeta.delete(conn);
         if (state.conns.delete(conn)) {
           $('peerCount').textContent = state.conns.size;
           renderDeviceList();
@@ -1775,11 +1784,6 @@
       }
       function handleHostIncoming(conn, msg) {
         if (!msg || !msg.type) return;
-        if (msg.type === 'HELLO' && msg.device) {
-          state.connMeta.set(conn, String(msg.device));
-          renderDeviceList();
-          return;
-        }
         if (msg.type === 'BYE') {
           dropHostConn(conn, 'Remote ตัดการเชื่อมต่อแล้ว');
           try { conn.close(); } catch (_) {}
@@ -1838,13 +1842,10 @@
           const peer = new Peer(peerIdFromCode(state.roomCode), { debug: 0 });
           state.peer = peer;
           peer.on('open', () => { $('roomPill').querySelector('.dot').classList.add('ok'); });
-          peer.on('error', () => {
-            $('roomText').textContent = `ROOM: ${state.roomCode} (ออฟไลน์)`;
-          });
+          peer.on('error', () => { $('roomText').textContent = `ROOM: ${state.roomCode} (ออฟไลน์)`; });
           peer.on('connection', (conn) => {
             conn.on('open', () => {
               state.conns.add(conn);
-              state.connMeta.set(conn, 'อุปกรณ์ Remote');
               $('peerCount').textContent = state.conns.size;
               renderDeviceList();
               conn.send({ type: 'SYNC_ALL', value: state.syncAll });
@@ -1855,9 +1856,8 @@
             conn.on('data', (msg) => handleHostIncoming(conn, msg));
             conn.on('close', () => dropHostConn(conn));
           });
-        } catch (err) {
-          console.warn('PeerJS WebSocket is restricted in this environment:', err);
-          $('roomText').textContent = `ROOM: ${state.roomCode} (โหมดออฟไลน์)`;
+        } catch (_) {
+          $('roomText').textContent = `ROOM: ${state.roomCode} (Preview)`;
         }
       }
 
@@ -1888,6 +1888,7 @@
       function updateRemoteTargetUi() {
         ['A', 'B'].forEach((sid) => $(`rmCard${sid}`)?.classList.toggle('target', state.activeTarget === sid));
         $('rmPinBtn').classList.toggle('is-active', Boolean(state.rmPanes[state.activeTarget]?.pinned));
+        $('rmPinBtn').textContent = state.rmPanes[state.activeTarget]?.pinned ? 'ปลดล็อค' : 'ล็อค';
         $('rmSyncAllBtn').classList.toggle('is-active', state.syncAll);
         $('rmLaserBtn').classList.toggle('is-active', state.tool === 'laser');
       }
@@ -1963,8 +1964,8 @@
               <div id="rmLaser${sid}" class="laser-dot"></div>
             </div>
             <div class="rm-step-pair">
-              <button id="rmPrev${sid}" class="rm-step-btn" type="button">&lt; ก่อนหน้า</button>
-              <button id="rmNext${sid}" class="rm-step-btn" type="button">ถัดไป &gt;</button>
+              <button id="rmPrev${sid}" class="rm-step-btn prev" type="button" title="ก่อนหน้า" aria-label="ก่อนหน้าจอ ${sid}">&lt;</button>
+              <button id="rmNext${sid}" class="rm-step-btn next" type="button" title="ถัดไป" aria-label="ถัดไปจอ ${sid}">&gt;</button>
             </div>
           </div>`).join('');
 
@@ -2078,9 +2079,8 @@
             state.peer = new Peer(undefined, { debug: 0 });
             state.peer.on('error', () => { $('rmJoinErr').textContent = 'ไม่พบห้องนี้ กรุณาตรวจสอบรหัส'; });
           }
-        } catch (err) {
-          console.warn('PeerJS WebSocket is restricted in this environment:', err);
-          $('rmJoinErr').textContent = 'ไม่สามารถเชื่อมต่อในโหมดพรีวิวได้';
+        } catch (_) {
+          $('rmJoinErr').textContent = 'โหมด Preview ไม่รองรับการเชื่อมต่อ WebSocket';
           return;
         }
         const dial = () => {
@@ -2092,7 +2092,6 @@
             $('rmJoinOverlay').classList.remove('open');
             $('rmRoomPill').textContent = code;
             $('rmDisconnectBtn').classList.remove('hidden');
-            conn.send({ type: 'HELLO', device: /Mobile|Android|iPhone/i.test(navigator.userAgent) ? 'มือถือ' : 'แท็บเล็ต/คอม' });
             toast(`เชื่อมต่อห้อง ${code} แล้ว`);
           });
           conn.on('data', (msg) => {
@@ -2120,7 +2119,6 @@
               $('rmNoteSync').textContent = 'ซิงค์แล้ว';
             } else if (msg.type === 'TIMER') {
               state.timerSec = Number(msg.sec) || 0;
-              state.timerRunning = Boolean(msg.running);
               updateTimerUi();
             }
           });
@@ -2251,6 +2249,16 @@
           if (e.dataTransfer?.files?.length) importFiles(e.dataTransfer.files);
         });
 
+        // Sidebar hide/show rails
+        $('btnHideLeft').addEventListener('click', () => $('studioBody').classList.add('hide-left'));
+        $('btnShowLeft').addEventListener('click', () => $('studioBody').classList.remove('hide-left'));
+        $('btnHideRight').addEventListener('click', () => $('studioBody').classList.add('hide-right'));
+        $('btnShowRight').addEventListener('click', () => $('studioBody').classList.remove('hide-right'));
+
+        // Timer
+        $('btnTimerToggle').addEventListener('click', toggleTimer);
+        $('btnTimerReset').addEventListener('click', resetTimer);
+
         ['A', 'B'].forEach((sid) => {
           $(`deckSelect${sid}`).addEventListener('change', (e) => {
             const s = state.screens[sid];
@@ -2273,27 +2281,6 @@
         $('btnDetachA').addEventListener('click', () => state.screens.A.detached ? returnScreens(['A']) : detachScreens(['A']));
         $('btnDetachB').addEventListener('click', () => state.screens.B.detached ? returnScreens(['B']) : detachScreens(['B']));
         $('btnReturnAll').addEventListener('click', () => returnScreens(['A', 'B']));
-        $('btnToggleLeft').addEventListener('click', () => {
-          $('studioBody').classList.add('hide-left');
-          setTimeout(() => syncAllScreens({ skipRemote: true }), 300);
-        });
-        $('btnShowLeft').addEventListener('click', () => {
-          $('studioBody').classList.remove('hide-left');
-          setTimeout(() => syncAllScreens({ skipRemote: true }), 300);
-        });
-        $('btnToggleRight').addEventListener('click', () => {
-          $('studioBody').classList.add('hide-right');
-          setTimeout(() => syncAllScreens({ skipRemote: true }), 300);
-        });
-        $('btnShowRight').addEventListener('click', () => {
-          $('studioBody').classList.remove('hide-right');
-          setTimeout(() => syncAllScreens({ skipRemote: true }), 300);
-        });
-        $('btnTimerToggle').addEventListener('click', toggleTimer);
-        $('btnTimerReset').addEventListener('click', resetTimer);
-        $('btnTestRemote').addEventListener('click', () => {
-          window.open(buildRemoteUrl(), 'SlideDeckTestRemote', 'width=420,height=780,menubar=no,toolbar=no');
-        });
         $('btnSyncAll').addEventListener('click', () => { state.syncAll = !state.syncAll; updateGlobalUi(); broadcastHost({ type: 'SYNC_ALL', value: state.syncAll }); });
         $('btnPrevBoth').addEventListener('click', () => { const prev = state.syncAll; state.syncAll = true; stepScreen('A', -1); state.syncAll = prev; });
         $('btnNextBoth').addEventListener('click', () => { const prev = state.syncAll; state.syncAll = true; stepScreen('A', 1); state.syncAll = prev; });
@@ -2311,9 +2298,23 @@
           setTimeout(() => { $('noteSyncText').textContent = 'บันทึกอัตโนมัติ'; }, 350);
         });
 
+        $('btnTestRemote').addEventListener('click', () => {
+          const url = buildRemoteUrl();
+          const w = window.open(url, 'SlideDeckTestRemote', 'width=420,height=780,menubar=no,toolbar=no,location=no,resizable=yes');
+          if (!w) toast('เบราว์เซอร์บล็อกป๊อปอัป กรุณาอนุญาต Pop-up');
+        });
+
         $('btnCopyLink').addEventListener('click', async () => {
           try { await navigator.clipboard.writeText(buildRemoteUrl()); toast('คัดลอกลิงก์ Remote แล้ว'); }
-          catch (_) { toast('คัดลอกไม่สำเร็จ'); }
+          catch (_) {
+            const ta = document.createElement('textarea');
+            ta.value = buildRemoteUrl();
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            toast('คัดลอกลิงก์ Remote แล้ว');
+          }
         });
         $('btnToggleBaseUrl').addEventListener('click', () => {
           $('baseUrlDrawer').classList.toggle('hidden');
@@ -2345,7 +2346,6 @@
           if (e.key === 'Enter') { e.preventDefault(); connectAsRemote($('rmJoinInput').value); }
         });
 
-        // Cleanup on pagehide
         window.addEventListener('pagehide', () => {
           if (state.isRemoteMode) {
             if (state.rmConn && state.rmConn.open) {

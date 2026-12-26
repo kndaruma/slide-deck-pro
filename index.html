@@ -22,8 +22,11 @@
       --stage-bg: #111316;
       --ink: #111316;
       --muted: #555c68;
-      --border: rgba(24, 26, 31, 0.12);
-      --border-strong: rgba(24, 26, 31, 0.24);
+      --border: rgba(24, 26, 31, 0.08);
+      --border-strong: rgba(24, 26, 31, 0.14);
+      --shadow-xs: 0 1px 2px rgba(17, 19, 22, 0.04);
+      --shadow-sm: 0 2px 8px rgba(17, 19, 22, 0.05), 0 1px 2px rgba(17, 19, 22, 0.03);
+      --shadow-md: 0 6px 18px rgba(17, 19, 22, 0.07), 0 2px 4px rgba(17, 19, 22, 0.03);
       --accent: #181a1f;
       --accent-hover: #2d323b;
       --success: #2c6a50;
@@ -46,9 +49,10 @@
       height: 32px; padding: 0 11px; border-radius: 8px;
       border: 1px solid var(--border-strong); background: var(--paper); color: var(--ink);
       font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
-      transition: background 0.12s, border-color 0.12s;
+      box-shadow: var(--shadow-xs);
+      transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
     }
-    .btn:hover { background: var(--surface-2); }
+    .btn:hover { background: var(--surface-2); box-shadow: 0 2px 5px rgba(17, 19, 22, 0.06); }
     .btn:active { transform: translateY(0.5px); }
     .btn-sm { height: 28px; padding: 0 9px; font-size: 12px; border-radius: 7px; }
     .btn-icon { width: 28px; padding: 0; }
@@ -61,6 +65,7 @@
       display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
       border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border);
       font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap;
+      box-shadow: var(--shadow-xs);
     }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: #9aa1ac; flex-shrink: 0; }
     .dot.ok { background: #2c6a50; }
@@ -73,6 +78,7 @@
     .studio-header {
       height: 50px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
       padding: 0 14px; background: var(--surface); border-bottom: 1px solid var(--border); gap: 10px;
+      box-shadow: var(--shadow-xs); z-index: 10;
     }
     .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
     .brand-icon {
@@ -80,17 +86,71 @@
       display: grid; place-items: center;
     }
     .studio-body {
-      flex: 1; min-height: 0; display: grid;
-      grid-template-columns: 210px minmax(0, 1fr) 226px;
+      flex: 1; min-height: 0; display: grid; position: relative;
+      grid-template-columns: 224px minmax(0, 1fr) 236px;
+      transition: grid-template-columns 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    .studio-body.hide-left { grid-template-columns: 0px minmax(0, 1fr) 236px; }
+    .studio-body.hide-right { grid-template-columns: 224px minmax(0, 1fr) 0px; }
+    .studio-body.hide-left.hide-right { grid-template-columns: 0px minmax(0, 1fr) 0px; }
     .sidebar {
       background: var(--surface); display: flex; flex-direction: column; gap: 10px;
-      padding: 12px; min-height: 0; overflow-y: auto;
+      padding: 12px; min-height: 0; overflow-y: auto; overflow-x: hidden;
+      transition: opacity 0.2s ease, padding 0.28s ease;
+      box-shadow: var(--shadow-xs); z-index: 5;
+    }
+    .sidebar-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding-bottom: 6px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .sidebar-title { font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+    .edge-toggle {
+      position: absolute; top: 12px; z-index: 15;
+      display: none; align-items: center; justify-content: center;
+      width: 26px; height: 34px; background: var(--paper); color: var(--ink);
+      border: 1px solid var(--border-strong); cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: background 0.15s, transform 0.15s;
+    }
+    .edge-toggle:hover { background: var(--surface-2); }
+    .edge-toggle.left { left: 0; border-left: none; border-radius: 0 8px 8px 0; }
+    .edge-toggle.right { right: 0; border-right: none; border-radius: 8px 0 0 8px; }
+    .studio-body.hide-left .edge-toggle.left { display: inline-flex; }
+    .studio-body.hide-right .edge-toggle.right { display: inline-flex; }
+    .studio-body.hide-left .sidebar-left,
+    .studio-body.hide-right .sidebar-right {
+      opacity: 0; padding-left: 0; padding-right: 0; border: none; pointer-events: none;
     }
     .sidebar-left { border-right: 1px solid var(--border); }
     .sidebar-right { border-left: 1px solid var(--border); }
     .sec-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--muted); }
-    .deck-list { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow-y: auto; }
+    .deck-list { display: flex; flex-direction: column; gap: 6px; max-height: 165px; overflow-y: auto; flex-shrink: 0; }
+    .thumb-list { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
+    .thumb-item {
+      display: flex; align-items: center; gap: 8px; padding: 5px; border-radius: 8px;
+      background: var(--paper); border: 1.5px solid var(--border); cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .thumb-item:hover { background: var(--surface-2); }
+    .thumb-item.is-active { border-color: var(--accent); background: #fff; }
+    .thumb-canvas { width: 88px; aspect-ratio: 16 / 9; border-radius: 4px; background: #111316; object-fit: contain; flex-shrink: 0; }
+    .thumb-meta { font-size: 11.5px; font-weight: 700; color: var(--ink); }
+    .device-list { display: flex; flex-direction: column; gap: 4px; max-height: 110px; overflow-y: auto; }
+    .device-item {
+      display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 7px;
+      background: var(--surface-2); font-size: 11.5px; font-weight: 600;
+    }
+    .timer-pill {
+      display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px;
+      border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border-strong);
+      font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+    }
+    .rm-timer-pill {
+      display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px;
+      border-radius: 999px; background: #262a33; color: #f3f4f6;
+      border: 1px solid rgba(255,255,255,0.16); font-size: 11.5px; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
     .deck-item {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
       padding: 7px 8px; border-radius: 8px; background: var(--paper); border: 1px solid var(--border);
@@ -114,9 +174,11 @@
     }
     .screen-card {
       display: flex; flex-direction: column; min-width: 0;
-      background: var(--paper); border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden;
+      background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .screen-card.is-target { border-color: var(--accent); }
+    .screen-card.is-target { border-color: rgba(24, 26, 31, 0.35); box-shadow: var(--shadow-md); }
     .screen-head, .screen-foot {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
       padding: 6px 8px; background: var(--surface); flex-shrink: 0;
@@ -173,11 +235,13 @@
     .master-bar {
       flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
       padding: 7px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
     }
     .master-page { font-size: 12px; font-weight: 700; min-width: 42px; text-align: center; }
     .notes-box {
       flex: 1; min-height: 120px; display: flex; flex-direction: column;
       background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+      box-shadow: var(--shadow-sm);
     }
     .notes-head {
       flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 6px 12px;
@@ -192,11 +256,13 @@
     .side-card {
       background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 10px; display: flex; flex-direction: column; gap: 8px;
+      box-shadow: var(--shadow-sm);
     }
     .qr-frame {
       width: 164px; height: 164px; margin: 0 auto; padding: 8px;
       background: #fff; border: 1px solid var(--border); border-radius: 8px;
       display: grid; place-items: center;
+      box-shadow: var(--shadow-xs);
     }
     .qr-frame img, .qr-frame canvas { max-width: 100%; height: auto; }
     .room-code {
@@ -288,7 +354,10 @@
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     @media (max-width: 980px) {
-      .studio-body { grid-template-columns: 180px minmax(0, 1fr) 196px; }
+      .studio-body { grid-template-columns: 185px minmax(0, 1fr) 200px; }
+      .studio-body.hide-left { grid-template-columns: 0px minmax(0, 1fr) 200px; }
+      .studio-body.hide-right { grid-template-columns: 185px minmax(0, 1fr) 0px; }
+      .studio-body.hide-left.hide-right { grid-template-columns: 0px minmax(0, 1fr) 0px; }
     }
     @media (max-height: 700px) {
       .screen-viewport { max-height: 34vh; }
@@ -321,15 +390,32 @@
         <span id="roomPill" class="pill tabular"><span class="dot"></span><span id="roomText">ROOM: —</span></span>
       </div>
       <div class="row" style="flex-wrap:nowrap;">
+        <div class="timer-pill">
+          <span id="studioTimerVal">00:00</span>
+          <button id="btnTimerToggle" class="btn btn-sm btn-icon" type="button" style="height:22px;width:22px;padding:0;font-size:10px;" title="เริ่ม/หยุดเวลา">▶</button>
+          <button id="btnTimerReset" class="btn btn-sm btn-icon" type="button" style="height:22px;width:22px;padding:0;font-size:10px;" title="รีเซ็ตเวลา">↺</button>
+        </div>
+        <span class="sep"></span>
         <button id="btnDetachA" class="btn btn-sm" type="button">แยกจอ A</button>
         <button id="btnDetachB" class="btn btn-sm" type="button">แยกจอ B</button>
-        <button id="btnDetachBoth" class="btn btn-sm btn-dark" type="button">แยกทั้งคู่ (2 หน้าต่าง)</button>
         <button id="btnReturnAll" class="btn btn-sm hidden" type="button">ดึงกลับ Studio</button>
       </div>
     </header>
 
-    <div class="studio-body">
+    <div id="studioBody" class="studio-body">
+      <button id="btnShowLeft" class="edge-toggle left" type="button" title="แสดงแถบซ้าย">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+      <button id="btnShowRight" class="edge-toggle right" type="button" title="แสดงแถบขวา">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
       <aside class="sidebar sidebar-left">
+        <div class="sidebar-head">
+          <span class="sidebar-title">คลังไฟล์ & สไลด์</span>
+          <button id="btnToggleLeft" class="btn btn-sm btn-icon" type="button" style="height:24px;width:24px;" title="ซ่อนแถบซ้าย">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+        </div>
         <label class="btn btn-dark" style="width:100%;">
           + นำเข้าไฟล์ PDF
           <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden />
@@ -338,6 +424,10 @@
           <span>คลัง PDF (<span id="libCount" class="tabular">0</span>)</span>
         </div>
         <div id="deckListBox" class="deck-list"></div>
+        <div class="sec-head" style="margin-top:4px;">
+          <span>หน้าสไลด์ (<span id="thumbScreenLabel">จอ A</span>)</span>
+        </div>
+        <div id="thumbListBox" class="thumb-list"></div>
       </aside>
 
       <main class="studio-center">
@@ -382,6 +472,12 @@
       </main>
 
       <aside class="sidebar sidebar-right">
+        <div class="sidebar-head">
+          <button id="btnToggleRight" class="btn btn-sm btn-icon" type="button" style="height:24px;width:24px;" title="ซ่อนแถบขวา">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <span class="sidebar-title">การเชื่อมต่อ</span>
+        </div>
         <div class="side-card">
           <div class="sec-head">
             <span>Mobile Remote</span>
@@ -389,11 +485,18 @@
           </div>
           <div id="qrBox" class="qr-frame"></div>
           <div id="roomCodeVal" class="room-code tabular">RM-—</div>
+          <button id="btnTestRemote" class="btn btn-sm btn-dark" type="button" style="width:100%;">เทส Remote</button>
           <button id="btnCopyLink" class="btn btn-sm" type="button" style="width:100%;">คัดลอกลิงก์ Remote</button>
           <button id="btnToggleBaseUrl" class="btn btn-sm" type="button" style="width:100%;">ตั้งค่า URL ต้นทาง</button>
           <div id="baseUrlDrawer" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
             <input id="baseUrlInput" class="input" type="url" placeholder="https://username.github.io/repo/" />
             <button id="btnApplyBaseUrl" class="btn btn-sm btn-dark" type="button">อัปเดต QR</button>
+          </div>
+          <div class="sec-head" style="margin-top:4px;">
+            <span>อุปกรณ์ที่เชื่อมต่อ</span>
+          </div>
+          <div id="deviceListBox" class="device-list">
+            <div style="font-size:11px;color:var(--muted);">ยังไม่มีอุปกรณ์เชื่อมต่อ</div>
           </div>
         </div>
       </aside>
@@ -405,6 +508,7 @@
     <header class="rm-topbar">
       <span class="rm-brand">SlideDeck Pro — Remote</span>
       <div class="row" style="flex-wrap:nowrap;flex-shrink:0;gap:5px;">
+        <span id="rmTimerPill" class="rm-timer-pill">00:00</span>
         <span id="rmRoomPill" class="pill tabular" style="height:24px;padding:0 9px;">รอเชื่อมต่อ</span>
         <button id="rmDisconnectBtn" class="btn btn-sm btn-rm-disc hidden" type="button" style="height:24px;padding:0 8px;font-size:11px;">ตัดการเชื่อมต่อ</button>
       </div>
@@ -414,7 +518,7 @@
         <button id="rmSyncAllBtn" class="btn btn-sm" type="button">ทุกจอ</button>
         <button id="rmLaserBtn" class="btn btn-sm btn-laser" type="button">เลเซอร์</button>
       </div>
-      <button id="rmPinBtn" class="btn btn-sm btn-warn" type="button">ปักหมุด</button>
+      <button id="rmPinBtn" class="btn btn-sm btn-warn" type="button">ล็อค</button>
     </div>
     <div id="rmPanesWrap" class="rm-panes"></div>
     <section class="rm-notes">
@@ -507,6 +611,10 @@
         roomCode: '',
         peer: null,
         conns: new Set(),
+        connMeta: new Map(),
+        timerRunning: false,
+        timerSec: 0,
+        timerInterval: null,
         rmConn: null,
         manualDisconnect: false,
         isRemoteMode: false,
@@ -901,14 +1009,14 @@
               <div class="hud-bottom">
                 <span id="badgePage${sid}" class="hud-pill tabular">หน้า 0 / 0</span>
                 <div class="row" style="gap:4px;">
-                  <span id="badgeFrozen${sid}" class="hud-pill hud-pill-frozen hidden">ปักหมุด</span>
+                  <span id="badgeFrozen${sid}" class="hud-pill hud-pill-frozen hidden">ล็อค</span>
                   <span id="badgeZoom${sid}" class="hud-pill tabular hidden">100%</span>
                 </div>
               </div>
             </div>
             <div class="screen-foot">
               <div class="row" style="gap:4px;flex-wrap:nowrap;">
-                <button id="btnPin${sid}" class="btn btn-sm btn-warn" type="button">ปักหมุด</button>
+                <button id="btnPin${sid}" class="btn btn-sm btn-warn" type="button">ล็อค</button>
                 <button id="btnZoomOut${sid}" class="btn btn-sm btn-icon" type="button">−</button>
                 <button id="btnZoomReset${sid}" class="btn btn-sm tabular" type="button">100%</button>
                 <button id="btnZoomIn${sid}" class="btn btn-sm btn-icon" type="button">+</button>
@@ -1004,6 +1112,69 @@
         $(`viewport${sid}`)?.classList.toggle('can-pan', s.targetZoom > 1.01 && state.tool === 'none' && !s.detached && Boolean(s.deckId));
       }
 
+      let lastThumbDeckId = null;
+      async function renderThumbnails() {
+        const box = $('thumbListBox');
+        const label = $('thumbScreenLabel');
+        if (!box) return;
+        const sid = state.activeTarget;
+        const s = state.screens[sid];
+        if (label) label.textContent = `จอ ${sid}`;
+        const deck = state.decks.get(s.deckId);
+        if (!deck) {
+          lastThumbDeckId = null;
+          box.innerHTML = '<div style="font-size:11.5px;color:var(--muted);">เลือกไฟล์ PDF เพื่อดูหน้าสไลด์</div>';
+          return;
+        }
+        if (lastThumbDeckId === deck.id && box.children.length === deck.numPages) {
+          Array.from(box.children).forEach((el, idx) => {
+            el.classList.toggle('is-active', idx + 1 === s.page);
+          });
+          return;
+        }
+        lastThumbDeckId = deck.id;
+        box.innerHTML = '';
+        for (let p = 1; p <= deck.numPages; p++) {
+          const item = document.createElement('div');
+          item.className = `thumb-item${p === s.page ? ' is-active' : ''}`;
+          item.innerHTML = `<canvas class="thumb-canvas"></canvas><span class="thumb-meta tabular">หน้า ${p}</span>`;
+          item.addEventListener('click', () => {
+            if (s.pinned) { toast(`จอ ${sid} ถูกล็อคอยู่`); return; }
+            s.page = p;
+            setImmediateView(s, 1, 0, 0);
+            s.strokes = [];
+            syncAllScreens();
+          });
+          box.appendChild(item);
+          const canvas = item.querySelector('canvas');
+          deck.pdfDoc.getPage(p).then((page) => {
+            if (lastThumbDeckId !== deck.id) return;
+            const base = page.getViewport({ scale: 1 });
+            const scale = 176 / Math.max(1, base.width);
+            const vp = page.getViewport({ scale });
+            canvas.width = Math.round(vp.width);
+            canvas.height = Math.round(vp.height);
+            const ctx = canvas.getContext('2d', { alpha: false });
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            page.render({ canvasContext: ctx, viewport: vp });
+          }).catch(() => {});
+        }
+      }
+
+      function renderDeviceList() {
+        const box = $('deviceListBox');
+        if (!box) return;
+        if (!state.conns.size) {
+          box.innerHTML = '<div style="font-size:11px;color:var(--muted);">ยังไม่มีอุปกรณ์เชื่อมต่อ</div>';
+          return;
+        }
+        box.innerHTML = Array.from(state.conns).map((conn) => {
+          const name = state.connMeta.get(conn) || 'อุปกรณ์ Remote';
+          return `<div class="device-item"><span class="dot ok"></span><span>${escapeHtml(name)}</span></div>`;
+        }).join('');
+      }
+
       function updateGlobalUi() {
         ['A', 'B'].forEach((sid) => {
           const s = state.screens[sid];
@@ -1015,16 +1186,53 @@
           $(`fileName${sid}`).textContent = d ? d.name : '—';
           $(`badgeFrozen${sid}`).classList.toggle('hidden', !s.pinned);
           $(`btnPin${sid}`).classList.toggle('is-active', s.pinned);
-          $(`btnPin${sid}`).textContent = s.pinned ? 'เลิกหมุด' : 'ปักหมุด';
+          $(`btnPin${sid}`).textContent = s.pinned ? 'ปลดล็อค' : 'ล็อค';
           $(`btnDetach${sid}`).textContent = s.detached ? `ดึงจอ ${sid} กลับ` : `แยกจอ ${sid}`;
           syncZoomHud(sid);
         });
+        renderThumbnails();
         const actDeck = state.decks.get(state.screens[state.activeTarget].deckId);
         $('activeFilePill').textContent = actDeck ? `จอ ${state.activeTarget}: ${actDeck.name}` : 'ยังไม่ได้เลือกไฟล์ PDF';
         $('btnSyncAll').classList.toggle('is-active', state.syncAll);
         $('btnToolLaser').classList.toggle('is-active', state.tool === 'laser');
         $('btnToolPen').classList.toggle('is-active', state.tool === 'pen');
         $('btnReturnAll').classList.toggle('hidden', !(state.screens.A.detached || state.screens.B.detached));
+      }
+
+      function formatTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function updateTimerUi() {
+        const txt = formatTime(state.timerSec);
+        if ($('studioTimerVal')) $('studioTimerVal').textContent = txt;
+        if ($('btnTimerToggle')) $('btnTimerToggle').textContent = state.timerRunning ? '⏸' : '▶';
+        if ($('rmTimerPill')) $('rmTimerPill').textContent = txt;
+      }
+
+      function toggleTimer() {
+        state.timerRunning = !state.timerRunning;
+        if (state.timerRunning) {
+          if (state.timerInterval) clearInterval(state.timerInterval);
+          state.timerInterval = setInterval(() => {
+            state.timerSec += 1;
+            updateTimerUi();
+            broadcastHost({ type: 'TIMER', sec: state.timerSec, running: state.timerRunning });
+          }, 1000);
+        } else if (state.timerInterval) {
+          clearInterval(state.timerInterval);
+          state.timerInterval = null;
+        }
+        updateTimerUi();
+        broadcastHost({ type: 'TIMER', sec: state.timerSec, running: state.timerRunning });
+      }
+
+      function resetTimer() {
+        state.timerSec = 0;
+        updateTimerUi();
+        broadcastHost({ type: 'TIMER', sec: state.timerSec, running: state.timerRunning });
       }
 
       function scheduleStudioRender(sid, immediate = false, delayMs = 120) {
@@ -1557,14 +1765,21 @@
         for (const c of state.conns) pushScreenMetaToConn(c, sid);
       }
       function dropHostConn(conn, notifyMsg = '') {
+        state.connMeta.delete(conn);
         if (state.conns.delete(conn)) {
           $('peerCount').textContent = state.conns.size;
+          renderDeviceList();
           clearHostLasers();
           if (notifyMsg) toast(notifyMsg);
         }
       }
       function handleHostIncoming(conn, msg) {
         if (!msg || !msg.type) return;
+        if (msg.type === 'HELLO' && msg.device) {
+          state.connMeta.set(conn, String(msg.device));
+          renderDeviceList();
+          return;
+        }
         if (msg.type === 'BYE') {
           dropHostConn(conn, 'Remote ตัดการเชื่อมต่อแล้ว');
           try { conn.close(); } catch (_) {}
@@ -1619,21 +1834,31 @@
         $('roomText').textContent = `ROOM: ${state.roomCode}`;
         renderQr();
         if (!window.Peer) return;
-        const peer = new Peer(peerIdFromCode(state.roomCode), { debug: 0 });
-        state.peer = peer;
-        peer.on('open', () => { $('roomPill').querySelector('.dot').classList.add('ok'); });
-        peer.on('error', () => toast('เชื่อมต่อ PeerJS ไม่สำเร็จ ลองรีเฟรชหน้า'));
-        peer.on('connection', (conn) => {
-          conn.on('open', () => {
-            state.conns.add(conn);
-            $('peerCount').textContent = state.conns.size;
-            conn.send({ type: 'SYNC_ALL', value: state.syncAll });
-            conn.send({ type: 'NOTE_UPDATE', notes: state.notes });
-            ['A', 'B'].forEach((sid) => pushScreenMetaToConn(conn, sid, true));
+        try {
+          const peer = new Peer(peerIdFromCode(state.roomCode), { debug: 0 });
+          state.peer = peer;
+          peer.on('open', () => { $('roomPill').querySelector('.dot').classList.add('ok'); });
+          peer.on('error', () => {
+            $('roomText').textContent = `ROOM: ${state.roomCode} (ออฟไลน์)`;
           });
-          conn.on('data', (msg) => handleHostIncoming(conn, msg));
-          conn.on('close', () => dropHostConn(conn));
-        });
+          peer.on('connection', (conn) => {
+            conn.on('open', () => {
+              state.conns.add(conn);
+              state.connMeta.set(conn, 'อุปกรณ์ Remote');
+              $('peerCount').textContent = state.conns.size;
+              renderDeviceList();
+              conn.send({ type: 'SYNC_ALL', value: state.syncAll });
+              conn.send({ type: 'NOTE_UPDATE', notes: state.notes });
+              conn.send({ type: 'TIMER', sec: state.timerSec, running: state.timerRunning });
+              ['A', 'B'].forEach((sid) => pushScreenMetaToConn(conn, sid, true));
+            });
+            conn.on('data', (msg) => handleHostIncoming(conn, msg));
+            conn.on('close', () => dropHostConn(conn));
+          });
+        } catch (err) {
+          console.warn('PeerJS WebSocket is restricted in this environment:', err);
+          $('roomText').textContent = `ROOM: ${state.roomCode} (โหมดออฟไลน์)`;
+        }
       }
 
       // ===== Remote Client UI =====
@@ -1731,7 +1956,7 @@
               <div id="rmEmpty${sid}" class="rm-empty">ยังไม่มีสไลด์ในจอ ${sid}</div>
               <div class="rm-chip-tl">
                 <span class="rm-badge">จอ ${sid}</span>
-                <span id="rmPinBadge${sid}" class="rm-badge rm-badge-pin hidden">ปักหมุด</span>
+                <span id="rmPinBadge${sid}" class="rm-badge rm-badge-pin hidden">ล็อค</span>
               </div>
               <span id="rmPage${sid}" class="rm-chip-bl tabular">หน้า 0 / 0</span>
               <button id="rmZoomBadge${sid}" class="rm-zoom-badge tabular hidden" type="button">100%</button>
@@ -1848,9 +2073,15 @@
         $('rmJoinErr').textContent = 'กำลังเชื่อมต่อ...';
         resetRemotePanes();
         if (state.rmConn) { try { state.rmConn.close(); } catch (_) {} state.rmConn = null; }
-        if (!state.peer || state.peer.destroyed) {
-          state.peer = new Peer(undefined, { debug: 0 });
-          state.peer.on('error', () => { $('rmJoinErr').textContent = 'ไม่พบห้องนี้ กรุณาตรวจสอบรหัส'; });
+        try {
+          if (!state.peer || state.peer.destroyed) {
+            state.peer = new Peer(undefined, { debug: 0 });
+            state.peer.on('error', () => { $('rmJoinErr').textContent = 'ไม่พบห้องนี้ กรุณาตรวจสอบรหัส'; });
+          }
+        } catch (err) {
+          console.warn('PeerJS WebSocket is restricted in this environment:', err);
+          $('rmJoinErr').textContent = 'ไม่สามารถเชื่อมต่อในโหมดพรีวิวได้';
+          return;
         }
         const dial = () => {
           const conn = state.peer.connect(peerIdFromCode(code), { reliable: true });
@@ -1861,6 +2092,7 @@
             $('rmJoinOverlay').classList.remove('open');
             $('rmRoomPill').textContent = code;
             $('rmDisconnectBtn').classList.remove('hidden');
+            conn.send({ type: 'HELLO', device: /Mobile|Android|iPhone/i.test(navigator.userAgent) ? 'มือถือ' : 'แท็บเล็ต/คอม' });
             toast(`เชื่อมต่อห้อง ${code} แล้ว`);
           });
           conn.on('data', (msg) => {
@@ -1886,6 +2118,10 @@
             } else if (msg.type === 'NOTE_UPDATE') {
               $('rmNotesInput').value = msg.notes || '';
               $('rmNoteSync').textContent = 'ซิงค์แล้ว';
+            } else if (msg.type === 'TIMER') {
+              state.timerSec = Number(msg.sec) || 0;
+              state.timerRunning = Boolean(msg.running);
+              updateTimerUi();
             }
           });
           conn.on('close', () => {
@@ -2036,8 +2272,28 @@
 
         $('btnDetachA').addEventListener('click', () => state.screens.A.detached ? returnScreens(['A']) : detachScreens(['A']));
         $('btnDetachB').addEventListener('click', () => state.screens.B.detached ? returnScreens(['B']) : detachScreens(['B']));
-        $('btnDetachBoth').addEventListener('click', () => detachScreens(['A', 'B']));
         $('btnReturnAll').addEventListener('click', () => returnScreens(['A', 'B']));
+        $('btnToggleLeft').addEventListener('click', () => {
+          $('studioBody').classList.add('hide-left');
+          setTimeout(() => syncAllScreens({ skipRemote: true }), 300);
+        });
+        $('btnShowLeft').addEventListener('click', () => {
+          $('studioBody').classList.remove('hide-left');
+          setTimeout(() => syncAllScreens({ skipRemote: true }), 300);
+        });
+        $('btnToggleRight').addEventListener('click', () => {
+          $('studioBody').classList.add('hide-right');
+          setTimeout(() => syncAllScreens({ skipRemote: true }), 300);
+        });
+        $('btnShowRight').addEventListener('click', () => {
+          $('studioBody').classList.remove('hide-right');
+          setTimeout(() => syncAllScreens({ skipRemote: true }), 300);
+        });
+        $('btnTimerToggle').addEventListener('click', toggleTimer);
+        $('btnTimerReset').addEventListener('click', resetTimer);
+        $('btnTestRemote').addEventListener('click', () => {
+          window.open(buildRemoteUrl(), 'SlideDeckTestRemote', 'width=420,height=780,menubar=no,toolbar=no');
+        });
         $('btnSyncAll').addEventListener('click', () => { state.syncAll = !state.syncAll; updateGlobalUi(); broadcastHost({ type: 'SYNC_ALL', value: state.syncAll }); });
         $('btnPrevBoth').addEventListener('click', () => { const prev = state.syncAll; state.syncAll = true; stepScreen('A', -1); state.syncAll = prev; });
         $('btnNextBoth').addEventListener('click', () => { const prev = state.syncAll; state.syncAll = true; stepScreen('A', 1); state.syncAll = prev; });

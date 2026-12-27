@@ -1379,8 +1379,8 @@
         }
 
         const t0 = performance.now();
-        const ownerDoc = targetCanvas.ownerDocument || document;
-        const off = ownerDoc.createElement('canvas');
+        // Always render on a canvas created in the main document so PDF.js embedded fonts & Google Fonts are available
+        const off = document.createElement('canvas');
         off.width = cw;
         off.height = ch;
         const octx = off.getContext('2d');
@@ -1856,8 +1856,13 @@
 
         const gen = ++s.projGen;
         // 1. Show fast base cache immediately while crisp vector pass runs
-        if (s.projSrcCanvas) {
-          drawCanvasWithTransform(canvas, s.projSrcCanvas, s.zoom, s.panX, s.panY);
+        const fastCached = s.projSrcCanvas
+          || pdfPageCache.get(`${deck.id}_${s.page}_1280`)
+          || pdfPageCache.get(`${deck.id}_${s.page}_2560`)
+          || pdfPageCache.get(`${deck.id}_${s.page}_400`);
+        if (fastCached) {
+          if (!s.projSrcCanvas) s.projSrcCanvas = fastCached;
+          drawCanvasWithTransform(canvas, fastCached, s.zoom, s.panX, s.panY);
         }
 
         // 2. For PDF/PPTX, perform crisp viewport vector render (1:1 native screen pixels up to 4K)
@@ -3470,14 +3475,25 @@
         }
         const doc = win.document;
         doc.open();
-        doc.write('<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8" /><title>Projector จอ ' + sid + '</title></head><body></body></html>');
+        doc.write('<!DOCTYPE html>');
         doc.close();
+        if (doc.documentElement) doc.documentElement.lang = 'th';
+        doc.title = 'Projector จอ ' + sid;
+
+        const metaCharset = doc.createElement('meta');
+        metaCharset.setAttribute('charset', 'UTF-8');
+        doc.head.appendChild(metaCharset);
+
+        const fontLink = doc.createElement('link');
+        fontLink.rel = 'stylesheet';
+        fontLink.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&display=swap';
+        doc.head.appendChild(fontLink);
 
         const styleEl = doc.createElement('style');
         styleEl.textContent =
           '*{box-sizing:border-box;margin:0;padding:0;}' +
-          'html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:Inter,-apple-system,sans-serif;user-select:none;}' +
-          '#projStage{position:relative;width:100%;height:100%;overflow:hidden;touch-action:none;}' +
+          'html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:"Inter","Noto Sans Thai",-apple-system,sans-serif;user-select:none;}' +
+          '#projStage{position:relative;width:100%;height:100%;overflow:hidden;touch-action:none;outline:none;}' +
           'canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}' +
           '#projMedia{position:absolute;inset:0;overflow:hidden;pointer-events:none;}' +
           '#projMedia img,#projMedia video{position:absolute;object-fit:contain;}' +
@@ -3487,13 +3503,13 @@
           '.hud-tag{padding:3px 8px;border-radius:999px;background:#fff;color:#111318;font-size:11px;font-weight:700;}' +
           '.hud-lock{display:none;padding:3px 8px;border-radius:999px;background:rgba(217,119,6,0.28);color:#fbbf24;font-size:11px;font-weight:700;}' +
           '.hud-div{width:1px;height:18px;background:rgba(255,255,255,0.18);margin:0 2px;}' +
-          '.hud-btn{height:30px;min-width:30px;padding:0 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:#fff;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:background .14s;}' +
+          '.hud-btn{height:30px;min-width:30px;padding:0 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:#fff;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:background .14s;}' +
           '.hud-btn:hover{background:rgba(255,255,255,0.22);}' +
           '.hud-val{font-size:12px;font-weight:700;min-width:44px;text-align:center;font-variant-numeric:tabular-nums;}';
         doc.head.appendChild(styleEl);
 
         doc.body.innerHTML =
-          '<div id="projStage">' +
+          '<div id="projStage" tabindex="0">' +
             '<canvas id="projCanvas"></canvas>' +
             '<div id="projMedia"></div>' +
             '<canvas id="projOverlay"></canvas>' +
@@ -3523,11 +3539,18 @@
         const hud = doc.getElementById('projHud');
         const fsBtn = doc.getElementById('hudFs');
 
+        const focusStage = () => {
+          try {
+            win.focus();
+            stage.focus({ preventScroll: true });
+          } catch (_) {}
+        };
+
         let idleTimer = null;
         const wakeHud = () => {
           hud.classList.remove('is-idle');
-          if (idleTimer) clearTimeout(idleTimer);
-          idleTimer = setTimeout(() => hud.classList.add('is-idle'), 2600);
+          if (idleTimer) win.clearTimeout(idleTimer);
+          idleTimer = win.setTimeout(() => hud.classList.add('is-idle'), 2600);
         };
         wakeHud();
         win.addEventListener('mousemove', wakeHud);
@@ -3535,23 +3558,40 @@
 
         const toggleFullscreen = () => {
           try {
-            if (!doc.fullscreenElement) {
-              doc.documentElement.requestFullscreen?.().catch(() => {});
+            const fsEl = doc.fullscreenElement || doc.webkitFullscreenElement;
+            if (!fsEl) {
+              const req = doc.documentElement.requestFullscreen || doc.documentElement.webkitRequestFullscreen;
+              if (req) Promise.resolve(req.call(doc.documentElement)).catch(() => {});
             } else {
-              doc.exitFullscreen?.().catch(() => {});
+              const ex = doc.exitFullscreen || doc.webkitExitFullscreen;
+              if (ex) Promise.resolve(ex.call(doc)).catch(() => {});
             }
           } catch (_) {}
         };
-        doc.addEventListener('fullscreenchange', () => {
-          if (fsBtn) fsBtn.textContent = doc.fullscreenElement ? '🗗 ออกเต็มจอ' : '⛶ Fullscreen';
-          setTimeout(() => drainProjectorRender(sid, false), 80);
-          setTimeout(() => drainProjectorRender(sid, false), 260);
-        });
+
+        const onFullscreenChange = () => {
+          const isFs = !!(doc.fullscreenElement || doc.webkitFullscreenElement);
+          if (fsBtn) fsBtn.textContent = isFs ? '🗗 ออกเต็มจอ' : '⛶ Fullscreen';
+          focusStage();
+          win.setTimeout(() => {
+            focusStage();
+            drainProjectorRender(sid, false);
+          }, 80);
+          win.setTimeout(() => drainProjectorRender(sid, false), 260);
+        };
+        doc.addEventListener('fullscreenchange', onFullscreenChange);
+        doc.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
         let projResizeTimer = null;
+        let lastStageW = 0, lastStageH = 0;
         const scheduleProjResize = () => {
-          if (projResizeTimer) clearTimeout(projResizeTimer);
-          projResizeTimer = setTimeout(() => drainProjectorRender(sid, false), 90);
+          const r = stage.getBoundingClientRect();
+          const rw = Math.round(r.width), rh = Math.round(r.height);
+          if (rw < 10 || rh < 10 || (rw === lastStageW && rh === lastStageH)) return;
+          lastStageW = rw;
+          lastStageH = rh;
+          if (projResizeTimer) win.clearTimeout(projResizeTimer);
+          projResizeTimer = win.setTimeout(() => drainProjectorRender(sid, false), 90);
         };
         win.addEventListener('resize', scheduleProjResize);
         let stageObserver = null;
@@ -3570,12 +3610,12 @@
           navigate(state.syncAB ? 'BOTH' : sid, delta);
         };
 
-        doc.getElementById('hudPrev').addEventListener('click', (e) => { e.stopPropagation(); stepFromProjector(-1); });
-        doc.getElementById('hudNext').addEventListener('click', (e) => { e.stopPropagation(); stepFromProjector(1); });
-        doc.getElementById('hudZoomOut').addEventListener('click', () => setScreenZoom(sid, s.zoom - 0.25));
-        doc.getElementById('hudZoomIn').addEventListener('click', () => setScreenZoom(sid, s.zoom + 0.25));
-        doc.getElementById('hudZoom').addEventListener('click', () => setScreenZoom(sid, 1));
-        fsBtn.addEventListener('click', toggleFullscreen);
+        doc.getElementById('hudPrev').addEventListener('click', (e) => { e.stopPropagation(); e.currentTarget.blur(); focusStage(); stepFromProjector(-1); });
+        doc.getElementById('hudNext').addEventListener('click', (e) => { e.stopPropagation(); e.currentTarget.blur(); focusStage(); stepFromProjector(1); });
+        doc.getElementById('hudZoomOut').addEventListener('click', (e) => { e.currentTarget.blur(); focusStage(); setScreenZoom(sid, s.zoom - 0.25); });
+        doc.getElementById('hudZoomIn').addEventListener('click', (e) => { e.currentTarget.blur(); focusStage(); setScreenZoom(sid, s.zoom + 0.25); });
+        doc.getElementById('hudZoom').addEventListener('click', (e) => { e.currentTarget.blur(); focusStage(); setScreenZoom(sid, 1); });
+        fsBtn.addEventListener('click', (e) => { e.stopPropagation(); e.currentTarget.blur(); toggleFullscreen(); focusStage(); });
         doc.getElementById('hudClose').addEventListener('click', () => win.close());
 
         stage.addEventListener('wheel', (e) => {
@@ -3598,6 +3638,7 @@
 
         let dragging = false, sx = 0, sy = 0, opx = 0, opy = 0;
         stage.addEventListener('pointerdown', (e) => {
+          focusStage();
           if (s.zoom <= 1) return;
           dragging = true;
           sx = e.clientX; sy = e.clientY;
@@ -3624,21 +3665,41 @@
         stage.addEventListener('pointerup', endDrag);
         stage.addEventListener('pointercancel', endDrag);
 
-        win.addEventListener('keydown', (e) => {
-          if (e.key === 'ArrowRight' || e.code === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
-            e.preventDefault(); stepFromProjector(1);
-          } else if (e.key === 'ArrowLeft' || e.code === 'ArrowLeft' || e.key === 'PageUp') {
-            e.preventDefault(); stepFromProjector(-1);
-          } else if (e.key === '+' || e.key === '=') {
+        const handleProjKeydown = (e) => {
+          if (e.__sdHandled) return;
+          const k = e.key;
+          const c = e.code;
+          if (k === 'ArrowRight' || c === 'ArrowRight' || k === 'ArrowDown' || c === 'ArrowDown' || k === 'PageDown' || c === 'PageDown' || k === ' ' || c === 'Space') {
+            e.__sdHandled = true;
+            e.preventDefault();
+            e.stopPropagation();
+            stepFromProjector(1);
+          } else if (k === 'ArrowLeft' || c === 'ArrowLeft' || k === 'ArrowUp' || c === 'ArrowUp' || k === 'PageUp' || c === 'PageUp' || k === 'Backspace') {
+            e.__sdHandled = true;
+            e.preventDefault();
+            e.stopPropagation();
+            stepFromProjector(-1);
+          } else if (k === '+' || k === '=' || c === 'Equal' || c === 'NumpadAdd') {
+            e.__sdHandled = true;
+            e.preventDefault();
             setScreenZoom(sid, s.zoom + 0.25);
-          } else if (e.key === '-') {
+          } else if (k === '-' || c === 'Minus' || c === 'NumpadSubtract') {
+            e.__sdHandled = true;
+            e.preventDefault();
             setScreenZoom(sid, s.zoom - 0.25);
-          } else if (e.key === '0') {
+          } else if (k === '0' || c === 'Digit0' || c === 'Numpad0') {
+            e.__sdHandled = true;
+            e.preventDefault();
             setScreenZoom(sid, 1);
-          } else if (e.key === 'f' || e.key === 'F') {
-            e.preventDefault(); toggleFullscreen();
+          } else if (k === 'f' || k === 'F' || c === 'KeyF') {
+            e.__sdHandled = true;
+            e.preventDefault();
+            e.stopPropagation();
+            toggleFullscreen();
           }
-        });
+        };
+        doc.addEventListener('keydown', handleProjKeydown, true);
+        win.addEventListener('keydown', handleProjKeydown, true);
 
         const cleanupProjector = () => {
           if (stageObserver) {
@@ -3667,7 +3728,8 @@
         }, 400);
 
         drainStudioRender(sid, true);
-        setTimeout(() => {
+        win.setTimeout(() => {
+          focusStage();
           drainProjectorRender(sid, false);
           updateStatusBar();
         }, 80);

@@ -1150,7 +1150,8 @@
         id, deckId: '', page: 1, pinned: false, detached: false,
         zoom: 1, panX: 0, panY: 0, strokes: [],
         studioGen: 0, projGen: 0, projWin: null, lastSrcCanvas: null, projSrcCanvas: null,
-        projPdfTask: null, mediaKey: '', videoMuted: false, videoLoop: true
+        projPdfTask: null, projLastKey: '', projCanvasPageKey: '',
+        mediaKey: '', videoMuted: false, videoLoop: true
       });
 
       const state = {
@@ -1200,15 +1201,23 @@
       const rmActiveGestures = new Set();
       let rmNoteSendTimer = null;
 
-      function withPageRenderLock(deckId, pageNum, taskFn) {
-        const key = `${deckId}_${pageNum}`;
-        const prev = pageRenderQueues.get(key) || Promise.resolve();
-        const next = prev.catch(() => {}).then(taskFn);
-        const cleanup = next.finally(() => {
-          if (pageRenderQueues.get(key) === cleanup) pageRenderQueues.delete(key);
-        });
-        pageRenderQueues.set(key, cleanup);
-        return next;
+      function clearZoomRerenderTimer(sid) {
+        const entry = zoomRerenderTimers.get(sid);
+        if (!entry) return;
+        try { (entry.win || window).clearTimeout(entry.id); } catch (_) { clearTimeout(entry.id); }
+        zoomRerenderTimers.delete(sid);
+      }
+
+      function scheduleZoomCrispRender(sid, delayMs = 140) {
+        clearZoomRerenderTimer(sid);
+        const s = state.screens[sid];
+        const timerWin = isProjectorOpen(sid) ? s.projWin : window;
+        const id = timerWin.setTimeout(() => {
+          zoomRerenderTimers.delete(sid);
+          drainStudioRender(sid, false);
+          drainProjectorRender(sid, false);
+        }, delayMs);
+        zoomRerenderTimers.set(sid, { win: timerWin, id });
       }
 
       function toast(msg) {
@@ -1263,6 +1272,17 @@
       }
 
       // ===== Shared Page Rendering (PDF / PPTX / Media) =====
+      function withPageRenderLock(deckId, pageNum, fn) {
+        const key = `${deckId}_${pageNum}`;
+        const prev = pageRenderQueues.get(key) || Promise.resolve();
+        const next = prev.then(() => fn(), () => fn());
+        const cleanup = next.finally(() => {
+          if (pageRenderQueues.get(key) === cleanup) pageRenderQueues.delete(key);
+        });
+        pageRenderQueues.set(key, cleanup);
+        return next;
+      }
+
       async function getRenderedPageCanvas(deck, pageNum, targetWidthPx) {
         const bucket = targetWidthPx <= 420 ? 400
           : targetWidthPx <= 1150 ? 1280
@@ -1356,36 +1376,48 @@
         return pl;
       }
 
-      // True Viewport Vector Renderer for Projector (renders ONLY the visible cw x ch pixels, up to 4K!)
-      async function renderVectorViewportToCanvas(deck, pageNum, targetCanvas, s, gen) {
-        const rect = targetCanvas.getBoundingClientRect();
-        if (rect.width < 10 || rect.height < 10) return false;
-        const ownerWin = targetCanvas.ownerDocument?.defaultView || window;
+      function getProjectorCanvasDims(targetCanvas) {
+        const doc = targetCanvas.ownerDocument;
+        const ownerWin = doc?.defaultView || window;
+        const stage = doc?.getElementById('projStage');
+        const rect = (stage || targetCanvas).getBoundingClientRect();
+        const isFs = !!(doc?.fullscreenElement || doc?.webkitFullscreenElement);
+        let cssW = rect.width;
+        let cssH = rect.height;
+        if (isFs || cssW < 10 || cssH < 10) {
+          cssW = Math.max(cssW, ownerWin.innerWidth || 0);
+          cssH = Math.max(cssH, ownerWin.innerHeight || 0);
+        }
         const dpr = clamp(ownerWin.devicePixelRatio || window.devicePixelRatio || 1, 1, 3);
         state.lastDpr = dpr;
-        let cw = Math.max(2, Math.round(rect.width * dpr));
-        let ch = Math.max(2, Math.round(rect.height * dpr));
+        let cw = Math.max(2, Math.round(cssW * dpr));
+        let ch = Math.max(2, Math.round(cssH * dpr));
         const maxDim = Math.max(cw, ch);
         if (maxDim > 4096) {
           const k = 4096 / maxDim;
           cw = Math.max(2, Math.round(cw * k));
           ch = Math.max(2, Math.round(ch * k));
         }
+        return { cw, ch, cssW, cssH, dpr };
+      }
 
-        // Cancel any previous PDF render task for this projector
+      // True Viewport Vector Renderer for Projector (renders at 1:1 native screen pixels up to 4K)
+      async function renderVectorViewportToCanvas(deck, pageNum, targetCanvas, s, gen, dims) {
+        const { cw, ch, cssW, cssH } = dims || getProjectorCanvasDims(targetCanvas);
+        if (cssW < 10 || cssH < 10) return false;
+
+        // Cancel any previous PDF render task for this projector and wait for clean teardown
         if (s.projPdfTask) {
-          try { s.projPdfTask.cancel(); } catch (_) {}
+          const prevTask = s.projPdfTask;
           s.projPdfTask = null;
+          try { prevTask.cancel(); } catch (_) {}
+          try { await prevTask.promise; } catch (_) {}
+          if (gen !== s.projGen) return false;
         }
 
         const t0 = performance.now();
-        // Always render on a canvas created in the main document so PDF.js embedded fonts & Google Fonts are available
-        const off = document.createElement('canvas');
-        off.width = cw;
-        off.height = ch;
-        const octx = off.getContext('2d');
-        octx.fillStyle = '#000000';
-        octx.fillRect(0, 0, cw, ch);
+        let drawSource = null;
+        let drawRect = null;
 
         try {
           if (deck.type === 'pdf') {
@@ -1394,27 +1426,63 @@
             const baseVp = page.getViewport({ scale: 1 });
             const pl = computeSlidePlacement(cw, ch, baseVp.width, baseVp.height, s.zoom, s.panX, s.panY);
             const vp = page.getViewport({ scale: pl.renderScale });
-            octx.save();
-            octx.fillStyle = '#ffffff';
-            octx.fillRect(pl.drawX, pl.drawY, pl.drawW, pl.drawH);
-            octx.beginPath();
-            octx.rect(pl.drawX, pl.drawY, pl.drawW, pl.drawH);
-            octx.clip();
-            octx.translate(pl.drawX, pl.drawY);
-            const task = page.render({ canvasContext: octx, viewport: vp, intent: 'display' });
-            s.projPdfTask = task;
-            await task.promise;
-            octx.restore();
-            if (s.projPdfTask === task) s.projPdfTask = null;
-            if (gen !== s.projGen) return false;
+
+            // Always render onto a canvas created in the main document so PDF.js embedded fonts & Google Fonts work
+            if (s.zoom <= 1.001) {
+              const sw = Math.max(2, Math.round(pl.drawW));
+              const sh = Math.max(2, Math.round(pl.drawH));
+              const slideOff = document.createElement('canvas');
+              slideOff.width = sw;
+              slideOff.height = sh;
+              const sctx = slideOff.getContext('2d', { alpha: false });
+              sctx.fillStyle = '#ffffff';
+              sctx.fillRect(0, 0, sw, sh);
+              const task = page.render({ canvasContext: sctx, viewport: vp, intent: 'display' });
+              s.projPdfTask = task;
+              await task.promise;
+              if (s.projPdfTask === task) s.projPdfTask = null;
+              if (gen !== s.projGen) return false;
+              s.projSrcCanvas = slideOff;
+              drawSource = slideOff;
+              drawRect = { x: pl.drawX, y: pl.drawY, w: pl.drawW, h: pl.drawH };
+            } else {
+              const off = document.createElement('canvas');
+              off.width = cw;
+              off.height = ch;
+              const octx = off.getContext('2d', { alpha: false });
+              octx.fillStyle = '#000000';
+              octx.fillRect(0, 0, cw, ch);
+              octx.save();
+              octx.fillStyle = '#ffffff';
+              octx.fillRect(pl.drawX, pl.drawY, pl.drawW, pl.drawH);
+              octx.beginPath();
+              octx.rect(pl.drawX, pl.drawY, pl.drawW, pl.drawH);
+              octx.clip();
+              octx.translate(pl.drawX, pl.drawY);
+              const task = page.render({ canvasContext: octx, viewport: vp, intent: 'display' });
+              s.projPdfTask = task;
+              await task.promise;
+              octx.restore();
+              if (s.projPdfTask === task) s.projPdfTask = null;
+              if (gen !== s.projGen) return false;
+              drawSource = off;
+            }
           } else if (deck.type === 'pptx') {
-            const virtualSlideW = Math.min(4096, Math.round(cw * s.zoom));
+            const aspect = deck.aspect || (16 / 9);
+            const fitW = Math.min(cw, ch * aspect);
+            const virtualSlideW = clamp(Math.round(fitW * s.zoom), 640, 4096);
             const slCanvas = await renderPptxSlideToCanvas(deck, pageNum, virtualSlideW);
             if (gen !== s.projGen || !slCanvas) return false;
+            if (s.zoom <= 1.001) s.projSrcCanvas = slCanvas;
             const pl = computeSlidePlacement(cw, ch, slCanvas.width, slCanvas.height, s.zoom, s.panX, s.panY);
-            octx.imageSmoothingEnabled = true;
-            octx.imageSmoothingQuality = 'high';
-            octx.drawImage(slCanvas, pl.drawX, pl.drawY, pl.drawW, pl.drawH);
+            drawSource = slCanvas;
+            drawRect = { x: pl.drawX, y: pl.drawY, w: pl.drawW, h: pl.drawH };
+          } else if (deck.type === 'media' && deck.mediaKind === 'image') {
+            const img = await loadCachedImage(deck.objectUrl);
+            if (gen !== s.projGen || !img || !img.naturalWidth) return false;
+            const pl = computeSlidePlacement(cw, ch, img.naturalWidth, img.naturalHeight, s.zoom, s.panX, s.panY);
+            drawSource = img;
+            drawRect = { x: pl.drawX, y: pl.drawY, w: pl.drawW, h: pl.drawH };
           } else {
             return false;
           }
@@ -1424,14 +1492,22 @@
           return false;
         }
 
-        if (gen !== s.projGen) return false;
+        if (gen !== s.projGen || !drawSource) return false;
         if (targetCanvas.width !== cw || targetCanvas.height !== ch) {
           targetCanvas.width = cw;
           targetCanvas.height = ch;
         }
         const tctx = targetCanvas.getContext('2d');
         tctx.setTransform(1, 0, 0, 1, 0, 0);
-        tctx.drawImage(off, 0, 0);
+        tctx.fillStyle = '#000000';
+        tctx.fillRect(0, 0, cw, ch);
+        tctx.imageSmoothingEnabled = true;
+        tctx.imageSmoothingQuality = 'high';
+        if (drawRect) {
+          tctx.drawImage(drawSource, drawRect.x, drawRect.y, drawRect.w, drawRect.h);
+        } else {
+          tctx.drawImage(drawSource, 0, 0, cw, ch);
+        }
         state.lastRenderMs = Math.round(performance.now() - t0);
         updateStatusBar();
         return true;
@@ -1606,11 +1682,7 @@
         drainStudioRender(sid, true);
         drainProjectorRender(sid, true);
 
-        if (zoomRerenderTimers.has(sid)) clearTimeout(zoomRerenderTimers.get(sid));
-        zoomRerenderTimers.set(sid, setTimeout(() => {
-          drainStudioRender(sid, false);
-          drainProjectorRender(sid, false);
-        }, 160));
+        scheduleZoomCrispRender(sid, 140);
 
         broadcastViewToRemotes(sid, null);
         if (state.remoteTestLocal) {
@@ -1841,6 +1913,8 @@
             try { s.projPdfTask.cancel(); } catch (_) {}
             s.projPdfTask = null;
           }
+          s.projLastKey = '';
+          s.projCanvasPageKey = '';
           drawCanvasWithTransform(canvas, null, 1, 0, 0);
           drawStrokesOverlay(overlay, []);
           updateMediaLayer(mediaEl, null, 1, s, true);
@@ -1849,46 +1923,62 @@
         drawStrokesOverlay(overlay, s.strokes);
         updateMediaLayer(mediaEl, deck, s.page, s, true);
 
-        if (fastSyncOnly && s.projSrcCanvas) {
-          drawCanvasWithTransform(canvas, s.projSrcCanvas, s.zoom, s.panX, s.panY);
+        const dims = getProjectorCanvasDims(canvas);
+        const pageKey = `${deck.id}_${s.page}`;
+        const renderKey = `${pageKey}_${dims.cw}x${dims.ch}_${s.zoom.toFixed(3)}_${s.panX.toFixed(4)}_${s.panY.toFixed(4)}`;
+
+        if (fastSyncOnly) {
+          s.projLastKey = '';
+          const quickSrc = s.projSrcCanvas
+            || pdfPageCache.get(`${deck.id}_${s.page}_2560`)
+            || pdfPageCache.get(`${deck.id}_${s.page}_1280`)
+            || pdfPageCache.get(`${deck.id}_${s.page}_400`);
+          if (quickSrc) {
+            drawCanvasWithTransform(canvas, quickSrc, s.zoom, s.panX, s.panY);
+            s.projCanvasPageKey = pageKey;
+          }
+          return;
+        }
+
+        // Skip redundant re-render if projector canvas is already rendered crisply at this exact size & view
+        if (s.projLastKey === renderKey && canvas.width === dims.cw && canvas.height === dims.ch) {
           return;
         }
 
         const gen = ++s.projGen;
-        // 1. Show fast base cache immediately while crisp vector pass runs
-        const fastCached = s.projSrcCanvas
-          || pdfPageCache.get(`${deck.id}_${s.page}_1280`)
-          || pdfPageCache.get(`${deck.id}_${s.page}_2560`)
-          || pdfPageCache.get(`${deck.id}_${s.page}_400`);
-        if (fastCached) {
-          if (!s.projSrcCanvas) s.projSrcCanvas = fastCached;
-          drawCanvasWithTransform(canvas, fastCached, s.zoom, s.panX, s.panY);
+        const pageChanged = s.projCanvasPageKey !== pageKey;
+
+        // 1. Only show fast placeholder when switching slides (never overwrite an already crisp slide during Fullscreen/resize!)
+        if (pageChanged) {
+          const fastCached = pdfPageCache.get(`${deck.id}_${s.page}_2560`)
+            || pdfPageCache.get(`${deck.id}_${s.page}_1280`)
+            || s.projSrcCanvas
+            || pdfPageCache.get(`${deck.id}_${s.page}_400`);
+          if (fastCached) {
+            drawCanvasWithTransform(canvas, fastCached, s.zoom, s.panX, s.panY);
+            s.projCanvasPageKey = pageKey;
+          }
         }
 
-        // 2. For PDF/PPTX, perform crisp viewport vector render (1:1 native screen pixels up to 4K)
-        if (deck.type === 'pdf' || deck.type === 'pptx') {
-          const ok = await renderVectorViewportToCanvas(deck, s.page, canvas, s, gen);
+        // 2. Perform crisp native-pixel render (PDF vector / PPTX vector / Image native)
+        if (deck.type === 'pdf' || deck.type === 'pptx' || (deck.type === 'media' && deck.mediaKind === 'image')) {
+          const ok = await renderVectorViewportToCanvas(deck, s.page, canvas, s, gen, dims);
           if (ok) {
-            if (!s.projSrcCanvas) {
-              getRenderedPageCanvas(deck, s.page, 1280).then((base) => {
-                if (base && state.screens[sid]?.deckId === deck.id && state.screens[sid]?.page === s.page) {
-                  state.screens[sid].projSrcCanvas = base;
-                }
-              });
-            }
+            s.projLastKey = renderKey;
+            s.projCanvasPageKey = pageKey;
             return;
           }
           if (gen !== s.projGen) return;
         }
 
-        // 3. Fallback for media or if vector viewport skipped
-        const rect = canvas.getBoundingClientRect();
-        const dpr = clamp(s.projWin.devicePixelRatio || window.devicePixelRatio || 1, 1, 2);
-        const targetW = Math.max(1280, Math.round(rect.width * dpr * clamp(s.zoom, 1, 3)));
+        // 3. Fallback for video placeholder or if vector render skipped
+        const targetW = Math.max(1280, Math.round(dims.cw * clamp(s.zoom, 1, 3)));
         const srcCanvas = await getRenderedPageCanvas(deck, s.page, targetW);
         if (gen !== s.projGen) return;
         s.projSrcCanvas = srcCanvas;
         drawCanvasWithTransform(canvas, srcCanvas, s.zoom, s.panX, s.panY);
+        s.projLastKey = renderKey;
+        s.projCanvasPageKey = pageKey;
       }
 
       function bindScreenInteractions(sid) {
@@ -3493,7 +3583,8 @@
         styleEl.textContent =
           '*{box-sizing:border-box;margin:0;padding:0;}' +
           'html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:"Inter","Noto Sans Thai",-apple-system,sans-serif;user-select:none;}' +
-          '#projStage{position:relative;width:100%;height:100%;overflow:hidden;touch-action:none;outline:none;}' +
+          'html:fullscreen,body:fullscreen,#projStage:fullscreen{width:100vw;height:100vh;}' +
+          '#projStage{position:fixed;inset:0;width:100vw;height:100vh;overflow:hidden;touch-action:none;outline:none;background:#000;}' +
           'canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}' +
           '#projMedia{position:absolute;inset:0;overflow:hidden;pointer-events:none;}' +
           '#projMedia img,#projMedia video{position:absolute;object-fit:contain;}' +
@@ -3534,6 +3625,8 @@
         s.projWin = win;
         s.detached = true;
         s.projSrcCanvas = null;
+        s.projLastKey = '';
+        s.projCanvasPageKey = '';
 
         const stage = doc.getElementById('projStage');
         const hud = doc.getElementById('projHud');
@@ -3556,15 +3649,49 @@
         win.addEventListener('mousemove', wakeHud);
         win.addEventListener('pointerdown', wakeHud);
 
+        let projResizeTimer = null;
+        let projSettleTimer = null;
+        let lastStageW = 0, lastStageH = 0, lastStageDpr = 0;
+
+        const scheduleProjRender = (delayMs = 60, withSettleCheck = false) => {
+          if (projResizeTimer) win.clearTimeout(projResizeTimer);
+          projResizeTimer = win.setTimeout(() => {
+            projResizeTimer = null;
+            win.requestAnimationFrame(() => {
+              drainProjectorRender(sid, false);
+            });
+          }, delayMs);
+
+          if (withSettleCheck) {
+            if (projSettleTimer) win.clearTimeout(projSettleTimer);
+            projSettleTimer = win.setTimeout(() => {
+              projSettleTimer = null;
+              // Re-checks final fullscreen size; no-op if already rendered at exact cw x ch
+              drainProjectorRender(sid, false);
+            }, 380);
+          }
+        };
+
         const toggleFullscreen = () => {
           try {
             const fsEl = doc.fullscreenElement || doc.webkitFullscreenElement;
             if (!fsEl) {
-              const req = doc.documentElement.requestFullscreen || doc.documentElement.webkitRequestFullscreen;
-              if (req) Promise.resolve(req.call(doc.documentElement)).catch(() => {});
+              const target = doc.documentElement;
+              const req = target.requestFullscreen || target.webkitRequestFullscreen;
+              if (req) {
+                Promise.resolve(req.call(target)).then(() => {
+                  focusStage();
+                  scheduleProjRender(50, true);
+                }).catch(() => {});
+              }
             } else {
               const ex = doc.exitFullscreen || doc.webkitExitFullscreen;
-              if (ex) Promise.resolve(ex.call(doc)).catch(() => {});
+              if (ex) {
+                Promise.resolve(ex.call(doc)).then(() => {
+                  focusStage();
+                  scheduleProjRender(50, true);
+                }).catch(() => {});
+              }
             }
           } catch (_) {}
         };
@@ -3572,31 +3699,30 @@
         const onFullscreenChange = () => {
           const isFs = !!(doc.fullscreenElement || doc.webkitFullscreenElement);
           if (fsBtn) fsBtn.textContent = isFs ? '🗗 ออกเต็มจอ' : '⛶ Fullscreen';
+          lastStageW = 0;
+          lastStageH = 0;
           focusStage();
-          win.setTimeout(() => {
-            focusStage();
-            drainProjectorRender(sid, false);
-          }, 80);
-          win.setTimeout(() => drainProjectorRender(sid, false), 260);
+          scheduleProjRender(60, true);
         };
         doc.addEventListener('fullscreenchange', onFullscreenChange);
         doc.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
-        let projResizeTimer = null;
-        let lastStageW = 0, lastStageH = 0;
         const scheduleProjResize = () => {
           const r = stage.getBoundingClientRect();
-          const rw = Math.round(r.width), rh = Math.round(r.height);
-          if (rw < 10 || rh < 10 || (rw === lastStageW && rh === lastStageH)) return;
+          const rw = Math.round(r.width || win.innerWidth || 0);
+          const rh = Math.round(r.height || win.innerHeight || 0);
+          const dpr = win.devicePixelRatio || 1;
+          if (rw < 10 || rh < 10 || (rw === lastStageW && rh === lastStageH && dpr === lastStageDpr)) return;
           lastStageW = rw;
           lastStageH = rh;
-          if (projResizeTimer) win.clearTimeout(projResizeTimer);
-          projResizeTimer = win.setTimeout(() => drainProjectorRender(sid, false), 90);
+          lastStageDpr = dpr;
+          scheduleProjRender(80, false);
         };
         win.addEventListener('resize', scheduleProjResize);
         let stageObserver = null;
-        if (typeof ResizeObserver !== 'undefined') {
-          stageObserver = new ResizeObserver(scheduleProjResize);
+        const RO = win.ResizeObserver || window.ResizeObserver;
+        if (typeof RO !== 'undefined') {
+          stageObserver = new RO(scheduleProjResize);
           stageObserver.observe(stage);
         }
 
@@ -3702,6 +3828,14 @@
         win.addEventListener('keydown', handleProjKeydown, true);
 
         const cleanupProjector = () => {
+          if (projResizeTimer) {
+            try { win.clearTimeout(projResizeTimer); } catch (_) {}
+            projResizeTimer = null;
+          }
+          if (projSettleTimer) {
+            try { win.clearTimeout(projSettleTimer); } catch (_) {}
+            projSettleTimer = null;
+          }
           if (stageObserver) {
             try { stageObserver.disconnect(); } catch (_) {}
             stageObserver = null;
@@ -3714,6 +3848,8 @@
           s.detached = false;
           s.projWin = null;
           s.projSrcCanvas = null;
+          s.projLastKey = '';
+          s.projCanvasPageKey = '';
           drainStudioRender(sid, false);
           updateStatusBar();
         };
@@ -3746,6 +3882,8 @@
           s.detached = false;
           s.projWin = null;
           s.projSrcCanvas = null;
+          s.projLastKey = '';
+          s.projCanvasPageKey = '';
           drainStudioRender(sid, false);
         });
         updateStatusBar();
@@ -4013,11 +4151,7 @@
             updateScreenControlsUI();
             drainStudioRender(cmdTarget, true);
             drainProjectorRender(cmdTarget, true);
-            if (zoomRerenderTimers.has(cmdTarget)) clearTimeout(zoomRerenderTimers.get(cmdTarget));
-            zoomRerenderTimers.set(cmdTarget, setTimeout(() => {
-              drainStudioRender(cmdTarget, false);
-              drainProjectorRender(cmdTarget, false);
-            }, 160));
+            scheduleZoomCrispRender(cmdTarget, 140);
             broadcastViewToRemotes(cmdTarget, senderConn);
           }
         } else if (msg.type === 'setNote') {
